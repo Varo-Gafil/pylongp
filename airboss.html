@@ -275,8 +275,7 @@
             <span class="font-mono text-[10px] text-emerald-400">LIVE SYNC</span>
           </div>
           <div id="vhfLogContainer" class="h-44 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 p-3 font-mono text-xs space-y-2">
-            <div class="text-emerald-400">[AIRBOSS] Frequency active. Addressing aircraft by "Race ##" only.</div>
-          </div>
+          <div class="text-emerald-400">[AIRBOSS] Frequency active. Addressing aircraft by "Race ##" only.</div>
         </div>
       </section>
     </div>
@@ -306,6 +305,7 @@
       { code: "GOLD_FINAL", label: "Stage 7: Gold Final (7 + Silver #1)" },
       { code: "COMPLETED", label: "Stage 8: Event Completed" }
     ];
+
     let stageIndex = 2;
     let isPaused = false;
     let startType = "STANDING GRID";
@@ -398,9 +398,13 @@
           const optionsHtml = evList
             .map(ev => `<option value="${ev.id}" ${ev.id === controlledEventId ? "selected" : ""}>${ev.title} (${ev.status})</option>`)
             .join("");
-          selectors.forEach(s => { s.innerHTML = optionsHtml; });
+          selectors.forEach(s => {
+            s.innerHTML = optionsHtml;
+          });
         } else {
-          selectors.forEach(s => { s.innerHTML = `<option value="">No Events in DB</option>`; });
+          selectors.forEach(s => {
+            s.innerHTML = `<option value="">No Events in DB</option>`;
+          });
         }
       } catch (err) {
         console.error("Failed to load events list:", err);
