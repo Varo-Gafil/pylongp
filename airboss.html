@@ -127,7 +127,12 @@
     <section class="rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <span class="font-mono text-[11px] font-bold uppercase text-amber-400">Master Race Control</span>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="font-mono text-[11px] font-bold uppercase text-amber-400">Master Race Control</span>
+            <select id="masterEventSelector" onchange="switchControlledEvent(this.value)" class="rounded-lg border border-amber-500/40 bg-gray-950 px-2.5 py-1 font-mono text-xs font-bold text-amber-200 focus:border-amber-400 focus:outline-none">
+              <option value="">Loading Events from Supabase...</option>
+            </select>
+          </div>
           <h2 id="currentStageHeading" class="font-display text-lg sm:text-xl font-black italic uppercase text-white">
             Stage 3: Heat 1 — Grid / Loiter Check-In
           </h2>
@@ -313,17 +318,27 @@
           .select("id, title, status")
           .order("created_at", { ascending: true });
 
-        const selector = document.getElementById("eventSelector");
+        const selectors = [
+          document.getElementById("eventSelector"),
+          document.getElementById("masterEventSelector")
+        ].filter(Boolean);
+
         if (Array.isArray(evList) && evList.length > 0) {
           allEvents = evList;
           if (!controlledEventId || !evList.some(e => e.id === controlledEventId)) {
             controlledEventId = evList[0].id;
           }
-          selector.innerHTML = evList
+          const optionsHtml = evList
             .map(ev => `<option value="${ev.id}" ${ev.id === controlledEventId ? "selected" : ""}>${ev.title} (${ev.status})</option>`)
             .join("");
+          selectors.forEach(sel => {
+            sel.innerHTML = optionsHtml;
+            sel.value = controlledEventId;
+          });
         } else {
-          selector.innerHTML = `<option value="">No Events in DB</option>`;
+          selectors.forEach(sel => {
+            sel.innerHTML = `<option value="">No Events in DB</option>`;
+          });
         }
       } catch (err) {
         console.error("Failed to load events list:", err);
@@ -333,6 +348,10 @@
     async function switchControlledEvent(newEventId) {
       if (!newEventId) return;
       controlledEventId = newEventId;
+      const hSel = document.getElementById("eventSelector");
+      const mSel = document.getElementById("masterEventSelector");
+      if (hSel) hSel.value = newEventId;
+      if (mSel) mSel.value = newEventId;
       const url = new URL(window.location.href);
       url.searchParams.set("event", newEventId);
       window.history.replaceState({}, "", url.toString());
