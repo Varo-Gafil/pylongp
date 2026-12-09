@@ -438,8 +438,8 @@
        6. MODALS (API CONFIG & PILOT PROFILE)
        ======================================================================= -->
   <!-- Supabase API Key Configuration Modal -->
-  <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
+  <div id="configModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
         <h3 class="font-display text-lg font-extrabold uppercase text-white">Supabase Live Connection</h3>
         <button onclick="closeConfigModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
@@ -470,25 +470,25 @@
   </div>
 
   <!-- Pilot Profile & Discord Onboarding Modal -->
-  <div id="pilotProfileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
+  <div id="pilotProfileModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
         <h3 class="font-display text-lg font-extrabold uppercase text-white">Pilot Profile &amp; Race Number</h3>
         <button onclick="closePilotProfileModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
       </div>
-      <p id="pilotDiscordIdentity" class="text-xs text-indigo-300 font-mono mb-3">Connected via Discord</p>
-      <div class="space-y-3">
+      <p id="pilotDiscordIdentity" class="text-xs text-indigo-300 font-mono mb-4">Connected via Discord</p>
+      <div class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Pilot Callsign (Matches C# Client)</label>
-          <input id="profileCallsignInput" type="text" placeholder="e.g. sryth" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Pilot Callsign (Matches C# Client)</label>
+          <input id="profileCallsignInput" type="text" placeholder="e.g. sryth" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Race Number (1–99 for Airboss Audio)</label>
-          <input id="profileRaceNumInput" type="number" min="1" max="99" placeholder="7" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Race Number (1–99 for Airboss Audio)</label>
+          <input id="profileRaceNumInput" type="number" min="1" max="99" placeholder="7" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
         </div>
         <div id="profileFeedback" class="text-xs text-amber-400 hidden"></div>
       </div>
-      <div class="mt-5 flex items-center justify-between">
+      <div class="mt-6 flex items-center justify-between gap-2">
         <button onclick="signOutPilot()" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20">
           Sign Out
         </button>
