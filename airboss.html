@@ -83,6 +83,9 @@
 
       <!-- Tablet / Kneeboard View Controls -->
       <div class="flex items-center gap-2">
+        <select id="eventSelector" onchange="switchControlledEvent(this.value)" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 font-mono text-xs font-bold text-gray-200">
+          <option value="">Loading Events...</option>
+        </select>
         <button onclick="toggleKneeboardMode()" id="kbModeBtn" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300">
           Kneeboard View: OFF
         </button>
@@ -269,61 +272,150 @@
     // 1. SUPABASE & PERMISSION GATE CONFIGURATION
     // =========================================================================
     const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "sb_publishable_your_public_anon_key";
     let supabaseClient = null;
     let isOfficialVerified = false;
     let isPreviewMode = false;
-    let controlledEventId = new URLSearchParams(window.location.search).get("event") || "ev_kmhv_s1";
+    let controlledEventId = new URLSearchParams(window.location.search).get("event") || "";
+    let allEvents = [];
+
     // Airboss State
     const STAGES = [
-      "Stage 1: Pre-Session Ballast Check",
-      "Stage 2: 10-Minute Qualifying",
-      "Stage 3: Heat 1 — Grid / Loiter Check-In",
-      "Stage 4: Heat 1 Active + Heat 2 Pre-Staging",
-      "Stage 5: Bronze Final (Seeds #15+)",
-      "Stage 6: Silver Final (7 + Bronze #1)",
-      "Stage 7: Gold Final (7 + Silver #1)"
+      { code: "BALLAST_CHECK", label: "Stage 1: Pre-Session Ballast Check" },
+      { code: "QUALIFYING_10M", label: "Stage 2: 10-Minute Qualifying" },
+      { code: "HEAT_1_STAGING", label: "Stage 3: Heat 1 — Grid / Loiter Check-In" },
+      { code: "HEATS", label: "Stage 4: Heat 1 Active + Heat 2 Pre-Staging" },
+      { code: "BRONZE_FINAL", label: "Stage 5: Bronze Final (Seeds #15+)" },
+      { code: "SILVER_FINAL", label: "Stage 6: Silver Final (7 + Bronze #1)" },
+      { code: "GOLD_FINAL", label: "Stage 7: Gold Final (7 + Silver #1)" },
+      { code: "COMPLETED", label: "Stage 8: Event Completed" }
     ];
     let stageIndex = 2;
     let isPaused = false;
     let startType = "STANDING GRID"; // or "ROLLING LOITER"
     let activeHeatKey = "HEAT_1";
-    let selectedRaceNum = 7;
+    let selectedRaceNum = null;
 
+    // Loaded strictly from Supabase heat_entries
     let heatsData = {
-      HEAT_1: [
-        { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
-        { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
-        { slot: 3, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballastOk: true, checkedIn: false },
-        { slot: 4, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballastOk: true, checkedIn: false }
-      ],
-      HEAT_2: [
-        { slot: 1, raceNum: 8, callsign: "sidewinder", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
-        { slot: 2, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballastOk: true, checkedIn: false },
-        { slot: 3, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballastOk: false, checkedIn: false }
-      ],
-      BRONZE: [
-        { slot: 1, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballastOk: true, checkedIn: true },
-        { slot: 2, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true }
-      ],
-      SILVER: [
-        { slot: 1, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballastOk: true, checkedIn: true },
-        { slot: 2, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballastOk: true, checkedIn: true }
-      ],
-      GOLD: [
-        { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
-        { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true }
-      ]
+      HEAT_1: [],
+      HEAT_2: [],
+      BRONZE: [],
+      SILVER: [],
+      GOLD: []
     };
+
+    async function loadEventsDropdown() {
+      if (!supabaseClient) return;
+      try {
+        const { data: evList } = await supabaseClient
+          .from("race_events")
+          .select("id, title, status")
+          .order("created_at", { ascending: true });
+
+        const selector = document.getElementById("eventSelector");
+        if (Array.isArray(evList) && evList.length > 0) {
+          allEvents = evList;
+          if (!controlledEventId || !evList.some(e => e.id === controlledEventId)) {
+            controlledEventId = evList[0].id;
+          }
+          selector.innerHTML = evList
+            .map(ev => `<option value="${ev.id}" ${ev.id === controlledEventId ? "selected" : ""}>${ev.title} (${ev.status})</option>`)
+            .join("");
+        } else {
+          selector.innerHTML = `<option value="">No Events in DB</option>`;
+        }
+      } catch (err) {
+        console.error("Failed to load events list:", err);
+      }
+    }
+
+    async function switchControlledEvent(newEventId) {
+      if (!newEventId) return;
+      controlledEventId = newEventId;
+      const url = new URL(window.location.href);
+      url.searchParams.set("event", newEventId);
+      window.history.replaceState({}, "", url.toString());
+      await loadHeatEntriesFromSupabase();
+    }
+
+    async function loadHeatEntriesFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        await loadEventsDropdown();
+        if (!controlledEventId) return;
+
+        const { data: evRow } = await supabaseClient
+          .from("race_events")
+          .select("*")
+          .eq("id", controlledEventId)
+          .maybeSingle();
+
+        if (evRow) {
+          startType = (evRow.start_mode || "").toUpperCase().includes("ROLLING")
+            ? "ROLLING LOITER"
+            : "STANDING GRID";
+          isPaused = Boolean(evRow.is_auto_paused);
+          const matchedStageIdx = STAGES.findIndex(s => s.code === evRow.current_stage);
+          if (matchedStageIdx >= 0) {
+            stageIndex = matchedStageIdx;
+          }
+
+          document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
+          document.getElementById("currentStageHeading").textContent = STAGES[stageIndex].label;
+          document.getElementById("airbossEventSubtitle").textContent =
+            `EVENT: ${evRow.title.toUpperCase()} • 123.45 MHz VHF • "RACE ##" CALLOUTS`;
+          syncPauseBadgeUI();
+        }
+
+        const { data: entries, error } = await supabaseClient
+          .from("heat_entries")
+          .select("*")
+          .eq("event_id", controlledEventId)
+          .order("slot_number", { ascending: true });
+
+        if (!error && Array.isArray(entries)) {
+          heatsData = { HEAT_1: [], HEAT_2: [], BRONZE: [], SILVER: [], GOLD: [] };
+          entries.forEach(e => {
+            const bucket = heatsData[e.heat_code] ? e.heat_code : "HEAT_1";
+            heatsData[bucket].push({
+              id: e.id,
+              slot: e.slot_number,
+              raceNum: e.race_number,
+              callsign: e.pilot_callsign,
+              aircraft: e.aircraft_name || "Extra 330LT",
+              ballastOk: Boolean(e.ballast_verified),
+              checkedIn: Boolean(e.checked_in)
+            });
+          });
+          renderRosterAndPad();
+        }
+      } catch (err) {
+        console.error("Failed to load heat_entries:", err);
+      }
+    }
+
+    async function persistEventStatePatch(patch) {
+      if (!supabaseClient || !isOfficialVerified || !controlledEventId) return;
+      try {
+        await supabaseClient
+          .from("race_events")
+          .update(patch)
+          .eq("id", controlledEventId);
+      } catch (err) {
+        console.error("Failed to persist event state:", err);
+      }
+    }
 
     // =========================================================================
     // 2. INITIALIZE AUTH & VERIFY is_race_official = true
     // =========================================================================
     async function initAirbossAccess() {
       const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem("pylongp_supabase_key") || "";
+      const key = localStorage.getItem("pylongp_supabase_key") || DEFAULT_SUPABASE_KEY;
 
       if (!key) {
-        showPermissionGate("No Supabase API key configured in browser storage. Sign in from the main hub or test in Offline Preview Mode.");
+        showPermissionGate("No Supabase API key configured. Sign in from the main hub or test in Offline Preview Mode.");
         return;
       }
 
@@ -348,8 +440,7 @@
         }
 
         isOfficialVerified = true;
-        document.getElementById("airbossEventSubtitle").textContent =
-          `EVENT: ${controlledEventId.toUpperCase()} • 123.45 MHz VHF • "RACE ##" CALLOUTS`;
+        await loadHeatEntriesFromSupabase();
         unlockConsole(`OFFICIAL: ${pilot.pilot_callsign.toUpperCase()}`);
       } catch (err) {
         showPermissionGate("Unable to verify Airboss credentials. Check your network or enter Offline Preview Mode.");
@@ -357,8 +448,8 @@
     }
 
     function showPermissionGate(reason) {
-      document.getElementById("gateReasonText").textContent = reason;
       document.getElementById("accessRoleBadge").textContent = "LOCKED";
+      document.getElementById("gateReasonText").textContent = reason;
       document.getElementById("permissionGateScreen").classList.remove("hidden");
       document.getElementById("airbossConsoleMain").classList.add("hidden");
     }
@@ -378,29 +469,16 @@
     }
 
     async function signInWithDiscord() {
-      if (!supabaseClient) {
-        window.location.href = "index.html";
-        return;
-      }
+      if (!supabaseClient) return;
       await supabaseClient.auth.signInWithOAuth({
         provider: "discord",
-        options: { redirectTo: window.location.origin + window.location.pathname }
+        options: { redirectTo: window.location.href }
       });
     }
 
     // =========================================================================
-    // 3. KNEEBOARD & TABLET UI RENDERING
+    // 3. ROSTER RENDERING & DIRECT "RACE ##" RADIO DISPATCH
     // =========================================================================
-    function toggleKneeboardMode() {
-      document.body.classList.toggle("kneeboard-mode");
-      const active = document.body.classList.contains("kneeboard-mode");
-      const btn = document.getElementById("kbModeBtn");
-      btn.textContent = active ? "Kneeboard View: ON" : "Kneeboard View: OFF";
-      btn.className = active
-        ? "touch-btn rounded-xl bg-sky-500 px-3 py-2 text-xs font-black text-gray-950"
-        : "touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300";
-    }
-
     function renderRosterAndPad() {
       const roster = heatsData[activeHeatKey] || [];
       const listEl = document.getElementById("airbossPilotList");
@@ -410,168 +488,238 @@
         selectedRaceNum = roster[0].raceNum;
       }
 
+      if (roster.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-950/60 p-6 text-center text-xs text-gray-400">
+            No pilots checked into ${activeHeatKey.replace("_", " ")} in Supabase <code class="text-gray-200">heat_entries</code> yet.
+          </div>
+        `;
+        padEl.innerHTML = `<span class="font-mono text-xs text-gray-500">No active aircraft in this heat</span>`;
+        return;
+      }
+
       // Render large touch pilot rows
       listEl.innerHTML = roster.map(p => `
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${p.checkedIn ? "border-emerald-500/35 bg-emerald-950/15" : "border-gray-800 bg-gray-950/80"} p-3">
-          <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-900 border border-gray-700 font-mono text-xs font-black text-gray-300">
-              S${p.slot}
-            </span>
-            <span class="rounded-lg bg-sky-500/15 border border-sky-500/35 px-2.5 py-1 font-mono text-xs font-black text-sky-300">
-              Race ${p.raceNum}
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${p.checkedIn ? "border-emerald-500/40 bg-emerald-950/15" : "border-gray-800 bg-gray-950/70"} p-3">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900 border border-gray-700 font-mono text-sm font-black text-amber-300">
+              #${String(p.raceNum).padStart(2, "0")}
             </span>
             <div>
-              <div class="text-sm font-bold text-white">${p.callsign}</div>
-              <div class="text-[11px] text-gray-400 font-mono">
-                ${p.aircraft} • ${p.ballastOk ? '<span class="text-emerald-400">Ballast OK</span>' : '<span class="text-rose-400">Ballast Pending</span>'}
+              <div class="text-sm font-bold text-white">
+                Slot ${p.slot} &bull; ${p.callsign}
+              </div>
+              <div class="font-mono text-[11px] text-gray-400">
+                ${p.aircraft} &bull; Ballast: <span class="${p.ballastOk ? "text-emerald-400" : "text-rose-400"}">${p.ballastOk ? "VERIFIED" : "CHECK REQ"}</span>
               </div>
             </div>
           </div>
 
           <div class="flex items-center gap-2">
-            <button onclick="selectTargetRace(${p.raceNum})" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-sky-300 hover:border-sky-400">
-              🎙️ Radio
+            <button onclick="togglePilotCheckIn(${p.raceNum})" class="touch-btn rounded-xl px-3 py-2 text-xs font-bold ${p.checkedIn ? "bg-emerald-600 text-white" : "border border-gray-700 bg-gray-900 text-gray-300"}">
+              ${p.checkedIn ? "✓ In Position" : "Mark Checked-In"}
             </button>
-            <button onclick="togglePilotCheckIn(${p.raceNum})" class="touch-btn rounded-xl px-3.5 py-2 text-xs font-black uppercase ${p.checkedIn ? "bg-emerald-600 text-white" : "border border-amber-500/40 bg-amber-500/15 text-amber-300"}">
-              ${p.checkedIn ? "✓ IN POS" : "MARK IN POS"}
+            <button onclick="selectAndCallPilot(${p.raceNum})" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300">
+              🎙️ Call
             </button>
           </div>
         </div>
       `).join("");
 
-      // Render quick Race ## target pills
+      // Render Race Number touch pad
       padEl.innerHTML = roster.map(p => {
         const isSel = p.raceNum === selectedRaceNum;
         return `
-          <button onclick="selectTargetRace(${p.raceNum})"
-            class="touch-btn rounded-xl px-3.5 py-2 font-mono text-xs font-black transition-all ${isSel ? "bg-sky-500 text-gray-950 shadow-md" : "border border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500"}">
-            Race ${p.raceNum}
+          <button onclick="selectTargetRaceNum(${p.raceNum})" class="touch-btn rounded-xl px-3.5 py-2 font-mono text-xs font-black transition-all ${isSel ? "bg-amber-400 text-gray-950 shadow-md" : "border border-gray-700 bg-gray-900 text-gray-200"}">
+            Race ${String(p.raceNum).padStart(2, "0")}
           </button>
         `;
       }).join("");
     }
 
-    function switchActiveHeat() {
-      activeHeatKey = document.getElementById("heatSelector").value;
+    function selectTargetRaceNum(num) {
+      selectedRaceNum = num;
       renderRosterAndPad();
     }
 
-    function toggleStartType() {
-      startType = startType === "STANDING GRID" ? "ROLLING LOITER" : "STANDING GRID";
-      document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
-      logAndSpeak(`Start procedure set to ${startType.toLowerCase()}.`);
+    function selectAndCallPilot(num) {
+      selectedRaceNum = num;
+      renderRosterAndPad();
+      const posText = startType === "STANDING GRID" ? "your assigned runway grid slot" : "the departure loiter zone";
+      transmitVhf(`Race ${num}, report position and check in at ${posText}.`);
     }
 
-    function togglePilotCheckIn(raceNum) {
+    async function togglePilotCheckIn(num) {
       const roster = heatsData[activeHeatKey] || [];
-      const pilot = roster.find(p => p.raceNum === raceNum);
+      const pilot = roster.find(p => p.raceNum === num);
       if (!pilot) return;
       pilot.checkedIn = !pilot.checkedIn;
       renderRosterAndPad();
+
+      if (supabaseClient && isOfficialVerified && pilot.id) {
+        await supabaseClient
+          .from("heat_entries")
+          .update({ checked_in: pilot.checkedIn })
+          .eq("id", pilot.id);
+      }
+
       if (pilot.checkedIn) {
-        const loc = startType === "STANDING GRID" ? `Slot ${pilot.slot}` : "the departure loiter zone";
-        logAndSpeak(`Race ${pilot.raceNum}, check-in confirmed in ${loc}.`);
+        const loc = startType === "STANDING GRID" ? `Grid Slot ${pilot.slot}` : "departure loiter area";
+        transmitVhf(`Race ${num}, check-in confirmed in ${loc}.`);
       }
     }
 
-    function verifyAllCheckedIn() {
+    async function verifyAllCheckedIn() {
       const roster = heatsData[activeHeatKey] || [];
-      roster.forEach(p => { p.checkedIn = true; });
+      roster.forEach(p => {
+        p.checkedIn = true;
+        p.ballastOk = true;
+      });
       renderRosterAndPad();
-      logAndSpeak(`All ${activeHeatKey.replace("_", " ")} aircraft verified in position. Stand by for start.`);
+
+      if (supabaseClient && isOfficialVerified && controlledEventId) {
+        await supabaseClient
+          .from("heat_entries")
+          .update({ checked_in: true, ballast_verified: true })
+          .eq("event_id", controlledEventId)
+          .eq("heat_code", activeHeatKey);
+      }
+
+      transmitVhf(`All ${activeHeatKey.replace("_", " ")} aircraft verified and checked in. Stand by for start.`);
     }
 
-    function swapTopSlots() {
+    async function swapTopSlots() {
       const roster = heatsData[activeHeatKey] || [];
       if (roster.length < 2) return;
-      [roster[0], roster[1]] = [roster[1], roster[0]];
+      const temp = roster[0];
+      roster[0] = roster[1];
+      roster[1] = temp;
       roster[0].slot = 1;
       roster[1].slot = 2;
       renderRosterAndPad();
-      logAndSpeak(`Lineup updated: Race ${roster[0].raceNum} to Slot 1, Race ${roster[1].raceNum} to Slot 2.`);
+
+      if (supabaseClient && isOfficialVerified && roster[0].id && roster[1].id) {
+        await Promise.all([
+          supabaseClient.from("heat_entries").update({ slot_number: 1 }).eq("id", roster[0].id),
+          supabaseClient.from("heat_entries").update({ slot_number: 2 }).eq("id", roster[1].id)
+        ]);
+      }
+
+      transmitVhf(`Lineup update: Race ${roster[0].raceNum} takes Slot 1, Race ${roster[1].raceNum} takes Slot 2.`);
     }
 
-    function selectTargetRace(raceNum) {
-      selectedRaceNum = raceNum;
+    function switchActiveHeat() {
+      activeHeatKey = document.getElementById("heatSelector").value;
+      const roster = heatsData[activeHeatKey] || [];
+      selectedRaceNum = roster[0]?.raceNum || null;
       renderRosterAndPad();
     }
 
+    async function toggleStartType() {
+      startType = startType === "STANDING GRID" ? "ROLLING LOITER" : "STANDING GRID";
+      document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
+      await persistEventStatePatch({
+        start_mode: startType === "ROLLING LOITER" ? "Rolling Departure Loiter" : "Standing Runway Grid"
+      });
+      transmitVhf(`Start procedure set to ${startType}.`);
+    }
+
     // =========================================================================
-    // 4. MASTER AUTOMATION & DIRECT "RACE ##" RADIO ACTIONS
+    // 4. MASTER AUTOMATION OVERRIDES & VHF RADIO SYNTHESIS
     // =========================================================================
-    function toggleAutomationPause() {
-      isPaused = !isPaused;
+    function syncPauseBadgeUI() {
       const btn = document.getElementById("pauseResumeBtn");
       const pill = document.getElementById("autoStatusPill");
       if (isPaused) {
         btn.textContent = "▶ Resume Auto";
-        btn.className = "touch-btn rounded-xl bg-emerald-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg";
-        pill.textContent = "AUTO: PAUSED";
-        pill.className = "rounded-lg bg-amber-500/20 border border-amber-500/50 px-2.5 py-1 font-bold text-amber-300";
-        logAndSpeak("Race control automation paused by Airboss. Hold current positions.");
+        pill.textContent = "AUTO: PAUSED BY OFFICIAL";
+        pill.className = "rounded-lg bg-rose-500/15 border border-rose-500/40 px-2.5 py-1 font-bold text-rose-300";
       } else {
         btn.textContent = "⏸ Pause Auto";
-        btn.className = "touch-btn rounded-xl bg-amber-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg";
         pill.textContent = "AUTO: RUNNING";
         pill.className = "rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-bold text-emerald-300";
-        logAndSpeak("Race control automation resumed.");
       }
     }
 
-    function forceAdvanceStage() {
+    async function toggleAutomationPause() {
+      isPaused = !isPaused;
+      syncPauseBadgeUI();
+      await persistEventStatePatch({ is_auto_paused: isPaused });
+      if (isPaused) {
+        transmitVhf("Race Control hold: automated progression paused by Airboss.");
+      } else {
+        transmitVhf("Race Control active: automated progression resumed.");
+      }
+    }
+
+    async function forceAdvanceStage() {
       stageIndex = (stageIndex + 1) % STAGES.length;
-      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex];
-      logAndSpeak(`Advancing session to ${STAGES[stageIndex]}.`);
+      const nextStage = STAGES[stageIndex];
+      document.getElementById("currentStageHeading").textContent = nextStage.label;
+      await persistEventStatePatch({ current_stage: nextStage.code });
+      transmitVhf(`Advancing session to ${nextStage.label}.`);
     }
 
     function releaseHoldingToStart() {
-      logAndSpeak("Runway clear. Staged group in holding area, taxi onto the start line and take your assigned slots.");
+      transmitVhf("Runway clear. Holding group, taxi onto the start line and take your assigned slots now.");
     }
 
     function triggerWaveOff() {
-      logAndSpeak("Wave-off, wave-off! Abort start, hold field and maintain separation.", true);
+      transmitVhf("Wave-off, wave-off! Abort start, hold field and maintain separation.");
     }
 
-    function emitRadioPreset(code) {
-      if (code === "WHITE_FLAG") {
-        logAndSpeak("White flag — one lap to go! Next heat, move into the pre-start holding area now.");
-      } else if (code === "CHECKERED") {
-        logAndSpeak("Checkered flag! Climb to pattern altitude and enter traffic to land for official times.");
+    function emitRadioPreset(preset) {
+      if (preset === "WHITE_FLAG") {
+        transmitVhf("White flag — one lap to go! Next heat, move into the pre-start holding area now.");
+      } else if (preset === "CHECKERED") {
+        transmitVhf("Checkered flag! Climb to pattern altitude and enter traffic to land for official times.");
       }
     }
 
     function sendDirectOrder(orderType) {
-      const orders = {
-        HOLDING: `Race ${selectedRaceNum}, move into the pre-start holding area now.`,
-        TAKE_SLOT: `Race ${selectedRaceNum}, cleared onto the start line — take your grid slot.`,
-        LAND_PATTERN: `Race ${selectedRaceNum}, climb to pattern altitude and enter traffic to land.`,
-        BALLAST: `Race ${selectedRaceNum}, check your added ballast payload before session lock.`
-      };
-      logAndSpeak(orders[orderType] || `Race ${selectedRaceNum}, stand by.`);
+      if (!selectedRaceNum) return;
+      const num = selectedRaceNum;
+      if (orderType === "HOLDING") {
+        transmitVhf(`Race ${num}, move into the pre-start holding area now.`);
+      } else if (orderType === "TAKE_SLOT") {
+        transmitVhf(`Race ${num}, cleared onto the start line — take your grid slot.`);
+      } else if (orderType === "LAND_PATTERN") {
+        transmitVhf(`Race ${num}, climb to pattern altitude and enter traffic to land.`);
+      } else if (orderType === "BALLAST") {
+        transmitVhf(`Race ${num}, hold check-in — verify added Balance of Performance ballast weight.`);
+      }
     }
 
-    function resetAirbossSession() {
-      stageIndex = 2;
-      isPaused = false;
-      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex];
-      document.getElementById("vhfLogContainer").innerHTML =
-        '<div class="text-emerald-400">[AIRBOSS] Session reset. Ready for Heat 1 check-in.</div>';
-    }
-
-    function logAndSpeak(text, isUrgent = false) {
+    function transmitVhf(message) {
       const logEl = document.getElementById("vhfLogContainer");
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const entry = document.createElement("div");
-      entry.className = isUrgent ? "text-rose-400 font-bold" : "text-sky-300";
-      entry.textContent = `[AIRBOSS] ${text}`;
+      entry.className = "text-gray-200 border-l-2 border-amber-400 pl-2";
+      entry.innerHTML = `<span class="text-amber-400">[${now}]</span> ${message}`;
       logEl.prepend(entry);
 
-      if (document.getElementById("voicePreviewToggle")?.checked && "speechSynthesis" in window) {
+      if (document.getElementById("voicePreviewToggle").checked && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.rate = 1.08;
+        const utter = new SpeechSynthesisUtterance(message);
+        utter.rate = 1.04;
         utter.pitch = 0.95;
         window.speechSynthesis.speak(utter);
       }
+    }
+
+    function toggleKneeboardMode() {
+      const active = document.body.classList.toggle("kneeboard-mode");
+      document.getElementById("kbModeBtn").textContent = `Kneeboard View: ${active ? "ON" : "OFF"}`;
+    }
+
+    async function resetAirbossSession() {
+      stageIndex = 2;
+      isPaused = false;
+      syncPauseBadgeUI();
+      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex].label;
+      await persistEventStatePatch({ current_stage: STAGES[stageIndex].code, is_auto_paused: false });
+      document.getElementById("vhfLogContainer").innerHTML =
+        `<div class="text-emerald-400">[AIRBOSS] Console reset. Ready for live operations.</div>`;
     }
 
     window.addEventListener("DOMContentLoaded", initAirbossAccess);
