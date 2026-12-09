@@ -164,8 +164,18 @@
               <option value="LIVE">Status: LIVE NOW</option>
               <option value="COMPLETED">Status: COMPLETED</option>
             </select>
+            <select id="ownerStageSelect" class="rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 font-mono text-xs font-bold text-sky-300 focus:border-amber-400 focus:outline-none">
+              <option value="REGISTRATION_OPEN">Stage: Open Registration</option>
+              <option value="BALLAST_CHECK">Stage 1: Ballast Check</option>
+              <option value="QUALIFYING_10M">Stage 2: 10m Qualifying</option>
+              <option value="HEATS">Stage 3: Heats (Max 8)</option>
+              <option value="BRONZE_FINAL">Stage 4: Bronze Final</option>
+              <option value="SILVER_FINAL">Stage 5: Silver (7+1)</option>
+              <option value="GOLD_FINAL">Stage 6: Gold (7+1)</option>
+              <option value="COMPLETED">Stage: Completed</option>
+            </select>
             <button id="saveStatusBtn" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-emerald-500 transition-all">
-              Save Status
+              Save Changes
             </button>
             <button id="openEditEventModalBtn" class="rounded-xl border border-gray-600 bg-gray-900 px-4 py-2.5 text-xs font-bold text-white hover:border-gray-400 transition-all">
               &#9998; Edit Event Settings
@@ -194,16 +204,16 @@
           Race Format &bull; 2-Hour Event Pace &bull; Automated BoP Scrutineering
         </span>
         <span id="eventStageBadge" class="rounded-lg bg-indigo-500/15 border border-indigo-500/40 px-3 py-1 font-mono text-xs font-bold text-indigo-300">
-          ACTIVE STAGE: HEAT 1 &amp; PRE-STAGING
+          ACTIVE STAGE: OPEN REGISTRATION &amp; BALLAST PREP
         </span>
       </div>
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-6 font-mono text-[11px]">
-        <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-center text-emerald-300 font-bold">1. BALLAST CHECK</div>
-        <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-center text-emerald-300 font-bold">2. 10M QUALIFYING</div>
-        <div class="rounded-lg border border-sky-400 bg-sky-500/20 p-2.5 text-center text-white font-bold">3. HEATS (MAX 8)</div>
-        <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">4. BRONZE FINAL</div>
-        <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">5. SILVER (7+1)</div>
-        <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">6. GOLD (7+1)</div>
+      <div id="stageStepsGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-6 font-mono text-[11px]">
+        <div data-stage-step="1" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">1. BALLAST CHECK</div>
+        <div data-stage-step="2" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">2. 10M QUALIFYING</div>
+        <div data-stage-step="3" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">3. HEATS (MAX 8)</div>
+        <div data-stage-step="4" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">4. BRONZE FINAL</div>
+        <div data-stage-step="5" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">5. SILVER (7+1)</div>
+        <div data-stage-step="6" class="rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400">6. GOLD (7+1)</div>
       </div>
     </section>
 
@@ -370,6 +380,7 @@
         title: "Season 1 Opener — Mojave Desert Cup",
         type: "OFFICIAL",
         status: "UPCOMING",
+        currentStage: "REGISTRATION_OPEN",
         scheduleLabel: "UPCOMING • SEASON 1",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
@@ -385,6 +396,7 @@
         title: "Mojave Open Practice & Pick-Up Heats",
         type: "ADHOC",
         status: "UPCOMING",
+        currentStage: "OPEN_LOBBY",
         scheduleLabel: "AD-HOC • OPEN LOBBY",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
@@ -396,6 +408,36 @@
         roster: []
       }
     };
+
+    const STAGE_META = {
+      REGISTRATION_OPEN: { step: 0, label: "OPEN REGISTRATION & BALLAST PREP" },
+      OPEN_LOBBY:        { step: 0, label: "OPEN AD-HOC LOBBY & STAGING" },
+      BALLAST_CHECK:     { step: 1, label: "STAGE 1: PRE-SESSION BALLAST CHECK" },
+      QUALIFYING_10M:    { step: 2, label: "STAGE 2: 10-MINUTE QUALIFYING" },
+      HEATS:             { step: 3, label: "STAGE 3: QUALIFYING HEATS (MAX 8)" },
+      HEAT_1_STAGING:    { step: 3, label: "STAGE 3: HEAT 1 & PRE-STAGING" },
+      BRONZE_FINAL:      { step: 4, label: "STAGE 4: BRONZE FINAL" },
+      SILVER_FINAL:      { step: 5, label: "STAGE 5: SILVER FINAL (7+1)" },
+      GOLD_FINAL:        { step: 6, label: "STAGE 6: GOLD CHAMPIONSHIP FINAL (7+1)" },
+      COMPLETED:         { step: 7, label: "EVENT COMPLETED • OFFICIAL RESULTS" }
+    };
+
+    function resolveStageInfo(rawStage, status) {
+      const key = String(rawStage || "").trim().toUpperCase();
+      if (STAGE_META[key]) return { key, ...STAGE_META[key] };
+      if (key.includes("GOLD")) return { key, step: 6, label: key.replace(/_/g, " ") };
+      if (key.includes("SILVER")) return { key, step: 5, label: key.replace(/_/g, " ") };
+      if (key.includes("BRONZE")) return { key, step: 4, label: key.replace(/_/g, " ") };
+      if (key.includes("HEAT")) return { key, step: 3, label: key.replace(/_/g, " ") };
+      if (key.includes("QUAL")) return { key, step: 2, label: key.replace(/_/g, " ") };
+      if (key.includes("BALLAST")) return { key, step: 1, label: key.replace(/_/g, " ") };
+      if (status === "COMPLETED" || key.includes("COMPLETE")) return { key, step: 7, label: "EVENT COMPLETED" };
+      return {
+        key: key || "REGISTRATION_OPEN",
+        step: 0,
+        label: key ? key.replace(/_/g, " ") : "OPEN REGISTRATION & BALLAST PREP"
+      };
+    }
 
     let activeEvent = null;
     let isOwnerOrOfficial = false;
@@ -431,6 +473,7 @@
             title: row.title,
             type: row.event_type || "ADHOC",
             status,
+            currentStage: row.current_stage || "REGISTRATION_OPEN",
             scheduleLabel: status === "LIVE" ? "LIVE NOW" : status,
             venue: `${icao} • ${row.course_id || "kmhv_aero_1"}`,
             raceClass: row.race_class || "Aerobatic Class",
@@ -493,8 +536,21 @@
       document.getElementById("eventTitleHeading").textContent = activeEvent.title;
       document.getElementById("eventMetaSubline").textContent =
         `Venue: ${activeEvent.venue} • Class: ${activeEvent.raceClass} (BoP Enforced) • Start: ${activeEvent.startMode}`;
-      document.getElementById("eventStageBadge").textContent =
-        isLive ? "ACTIVE STAGE: HEAT 1 & PRE-STAGING" : "STAGE: OPEN REGISTRATION & BALLAST PREP";
+
+      const stageInfo = resolveStageInfo(activeEvent.currentStage, activeEvent.status);
+      document.getElementById("eventStageBadge").textContent = `ACTIVE STAGE: ${stageInfo.label}`;
+
+      document.querySelectorAll("#stageStepsGrid [data-stage-step]").forEach(el => {
+        const stepNum = parseInt(el.getAttribute("data-stage-step"), 10);
+        if (stageInfo.step > stepNum) {
+          el.className = "rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-center text-emerald-300 font-bold";
+        } else if (stageInfo.step === stepNum) {
+          el.className = "rounded-lg border border-sky-400 bg-sky-500/20 p-2.5 text-center text-white font-bold shadow-md shadow-sky-950/50";
+        } else {
+          el.className = "rounded-lg border border-gray-800 bg-gray-900/70 p-2.5 text-center text-gray-400";
+        }
+      });
+
       document.getElementById("rosterSlotCount").textContent =
         `${activeEvent.roster.length} / ${activeEvent.maxSlots} SLOTS`;
       document.getElementById("eventFormatFooter").textContent = `Format: ${activeEvent.format}`;
@@ -518,6 +574,11 @@
         heroAb?.classList.add("inline-flex");
         ownerPanel?.classList.remove("hidden");
         document.getElementById("ownerStatusSelect").value = activeEvent.status || "UPCOMING";
+        const stageSelect = document.getElementById("ownerStageSelect");
+        if (stageSelect) {
+          const matchedOpt = Array.from(stageSelect.options).some(o => o.value === stageInfo.key);
+          if (matchedOpt) stageSelect.value = stageInfo.key;
+        }
         document.getElementById("ownerIdentityLabel").textContent = currentPilotProfile?.is_race_official
           ? `Race Official Clearance (${currentPilotProfile.pilot_callsign})`
           : `Event Owner (${currentPilotProfile?.pilot_callsign || activeEvent.organizer})`;
@@ -629,12 +690,15 @@
 
     async function saveEventStatusUpdate() {
       const selectEl = document.getElementById("ownerStatusSelect");
+      const stageSelectEl = document.getElementById("ownerStageSelect");
       const toastEl = document.getElementById("statusSaveToast");
       const btnEl = document.getElementById("saveStatusBtn");
       if (!selectEl || !activeEvent) return;
 
       const nextStatus = selectEl.value;
+      const nextStage = stageSelectEl ? stageSelectEl.value : activeEvent.currentStage;
       activeEvent.status = nextStatus;
+      activeEvent.currentStage = nextStage;
       activeEvent.scheduleLabel = nextStatus === "LIVE" ? "LIVE NOW" : nextStatus;
 
       if (supabaseClient && currentAuthUser) {
@@ -643,6 +707,7 @@
           .update({
             title: activeEvent.title,
             status: activeEvent.status,
+            current_stage: activeEvent.currentStage,
             race_class: activeEvent.raceClass,
             start_mode: activeEvent.startMode
           })
@@ -662,7 +727,7 @@
       if (btnEl) {
         btnEl.textContent = "✓ Saved";
         setTimeout(() => {
-          btnEl.textContent = "Save Status";
+          btnEl.textContent = "Save Changes";
         }, 1800);
       }
       if (toastEl) {
@@ -699,7 +764,15 @@
       document.getElementById("ownerStatusSelect")?.addEventListener("change", e => {
         activeEvent.status = e.target.value;
         if (activeEvent.status === "LIVE") activeEvent.scheduleLabel = "LIVE NOW";
-        if (activeEvent.status === "COMPLETED") activeEvent.scheduleLabel = "COMPLETED";
+        if (activeEvent.status === "COMPLETED") {
+          activeEvent.scheduleLabel = "COMPLETED";
+          activeEvent.currentStage = "COMPLETED";
+        }
+        renderEventPage();
+      });
+
+      document.getElementById("ownerStageSelect")?.addEventListener("change", e => {
+        activeEvent.currentStage = e.target.value;
         renderEventPage();
       });
 
