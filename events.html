@@ -126,156 +126,71 @@
        3. FILTERABLE EVENTS DIRECTORY
        ======================================================================= -->
   <section id="events-directory" class="py-10 sm:py-12 border-b border-gray-800/80">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-        <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap gap-2" id="eventFilterTabs">
-          <button onclick="setEventFilter('ALL')" data-filter="ALL" class="filter-tab rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase text-gray-950">
-            All Events
-          </button>
-          <button onclick="setEventFilter('LIVE')" data-filter="LIVE" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-            ● Live Now
-          </button>
-          <button onclick="setEventFilter('OFFICIAL')" data-filter="OFFICIAL" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-            Official Series
-          </button>
-          <button onclick="setEventFilter('COMMUNITY')" data-filter="COMMUNITY" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-            Community Scheduled
-          </button>
-          <button onclick="setEventFilter('ADHOC')" data-filter="ADHOC" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-            ⚡ Ad-Hoc Lobbies
-          </button>
-        </div>
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
 
-        <div class="text-xs font-mono text-gray-400" id="eventsCountLabel">
-          Showing 4 active &amp; upcoming events
-        </div>
-      </div>
-
-      <!-- Events Grid -->
-      <div id="eventsDirectoryGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- =======================================================================
-       4. SELECTED EVENT DETAIL, HEAT BRACKETS & PILOT CHECK-IN
-       ======================================================================= -->
-  <section id="event-detail-view" class="py-12 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="rounded-2xl border border-gray-800 bg-[#121722] p-6 sm:p-8 shadow-2xl">
-        <!-- Detail Header -->
-        <div class="flex flex-col gap-4 border-b border-gray-800 pb-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div class="flex flex-wrap items-center gap-2 mb-2" id="detailBadgesRow">
-              <!-- Populated by JS -->
-            </div>
-            <h2 id="detailEventTitle" class="font-display text-2xl sm:text-3xl font-black italic uppercase text-white">
-              Season 1 Opener — Mojave Desert Cup
+      <!-- HIGHLIGHTED OFFICIAL PYLONGP SERIES SECTION -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="rounded-lg bg-rose-500/20 border border-rose-500/40 px-2.5 py-1 font-mono text-xs font-black text-rose-300">
+              &#127942; SANCTIONED CHAMPIONSHIP
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl font-black italic uppercase text-white">
+              Official <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> Events
             </h2>
-            <p id="detailEventMeta" class="mt-1 font-mono text-xs text-gray-400">
-              Venue: KMHV • Class: Aerobatic (BoP Enforced) • Start: Standing Runway Grid • Format: 10m Qualifying + 7+1 Finals
-            </p>
           </div>
+          <span class="font-mono text-xs text-gray-400">Click any event to open its dedicated race page</span>
+        </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <a href="index.html#live-control" class="rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-sky-300 hover:bg-sky-500/20 transition-all">
-              Open Live Telemetry Map
-            </a>
-            <button id="detailCheckInBtn" onclick="checkInToSelectedEvent()" class="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-950/60 hover:bg-emerald-500 transition-all">
-              + Check In to Event
+        <div id="officialEventsHighlightGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- ALL SCHEDULED COMMUNITY & AD-HOC EVENTS -->
+      <div>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6 pt-6 border-t border-gray-800/80">
+          <!-- Category Filter Tabs -->
+          <div class="flex flex-wrap gap-2" id="eventFilterTabs">
+            <button onclick="setEventFilter('ALL')" data-filter="ALL" class="filter-tab rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase text-gray-950">
+              All Scheduled &amp; Lobbies
+            </button>
+            <button onclick="setEventFilter('LIVE')" data-filter="LIVE" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
+              &#9679; Live Now
+            </button>
+            <button onclick="setEventFilter('COMMUNITY')" data-filter="COMMUNITY" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
+              Community Scheduled
+            </button>
+            <button onclick="setEventFilter('ADHOC')" data-filter="ADHOC" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
+              &#9889; Ad-Hoc Lobbies
             </button>
           </div>
-        </div>
 
-        <!-- Stage Progression Bar -->
-        <div class="mt-6 rounded-xl border border-gray-800 bg-gray-950/70 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="font-mono text-[11px] font-bold uppercase text-gray-400">
-              Event Progression • 2-Hour Race Pace • Automated Scrutineering
-            </span>
-            <span id="detailStagePill" class="rounded-lg bg-indigo-500/15 border border-indigo-500/40 px-2.5 py-1 font-mono text-xs font-bold text-indigo-300">
-              ACTIVE STAGE: HEAT 1 &amp; HEAT 2 PRE-STAGING
-            </span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-6 font-mono text-[11px]">
-            <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-center text-emerald-300 font-bold">1. BALLAST CHECK</div>
-            <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-center text-emerald-300 font-bold">2. 10M QUALIFYING</div>
-            <div class="rounded-lg border border-sky-400 bg-sky-500/20 p-2 text-center text-white font-bold">3. HEATS (MAX 8)</div>
-            <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2 text-center text-gray-400">4. BRONZE FINAL</div>
-            <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2 text-center text-gray-400">5. SILVER (7+1)</div>
-            <div class="rounded-lg border border-gray-800 bg-gray-900/70 p-2 text-center text-gray-400">6. GOLD (7+1)</div>
+          <div class="text-xs font-mono text-gray-400" id="eventsCountLabel">
+            Showing scheduled &amp; community events
           </div>
         </div>
 
-        <!-- Active Heat Roster + 7+1 Finals Ladder -->
-        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <!-- Left 7 Cols: Entry List / Heat 1 Grid -->
-          <div class="lg:col-span-7 rounded-xl border border-gray-800 bg-gray-950/60 p-4">
-            <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
-              <div>
-                <h3 class="font-display text-lg font-extrabold uppercase text-white">Checked-In Roster &amp; Heat 1 Grid</h3>
-                <p class="text-xs text-gray-400">Max 8 aircraft per heat • Automated BoP ballast check active</p>
-              </div>
-              <span id="detailRosterCount" class="rounded-full bg-gray-800 px-3 py-1 font-mono text-xs font-bold text-gray-200">
-                4 / 8 SLOTS
-              </span>
-            </div>
-
-            <div id="detailRosterList" class="space-y-2">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- Right 5 Cols: Bronze -> Silver -> Gold 7+1 Advancement Ladder -->
-          <div class="lg:col-span-5 space-y-3">
-            <div class="rounded-xl border border-amber-700/40 bg-amber-950/15 p-4">
-              <div class="flex items-center justify-between mb-1">
-                <span class="font-display text-sm font-black uppercase text-amber-500">Bronze Final</span>
-                <span class="font-mono text-[11px] text-amber-300">Seeds #15+</span>
-              </div>
-              <p class="text-xs text-gray-300">
-                Winner claims the <strong class="text-white">8th &amp; final transfer spot</strong> into the Silver Final.
-              </p>
-            </div>
-
-            <div class="rounded-xl border border-slate-400/40 bg-slate-900/40 p-4">
-              <div class="flex items-center justify-between mb-1">
-                <span class="font-display text-sm font-black uppercase text-slate-200">Silver Final (7 + 1)</span>
-                <span class="font-mono text-[11px] text-slate-300">Seeds #8–#14 + Bronze #1</span>
-              </div>
-              <p class="text-xs text-gray-300">
-                7 direct qualifiers plus the Bronze champion battle for the <strong class="text-white">8th slot</strong> in the Gold Final.
-              </p>
-            </div>
-
-            <div class="rounded-xl border border-amber-400/50 bg-amber-500/10 p-4">
-              <div class="flex items-center justify-between mb-1">
-                <span class="font-display text-sm font-black uppercase text-amber-300">Gold Final (7 + 1)</span>
-                <span class="font-mono text-[11px] text-amber-200">Top 7 Overall + Silver #1</span>
-              </div>
-              <p class="text-xs text-gray-300">
-                Championship showdown on <strong class="text-white">KMHV</strong> with full Virtual Airboss callouts &amp; official landing gate.
-              </p>
-            </div>
-          </div>
+        <!-- Community & Ad-Hoc Events Grid -->
+        <div id="eventsDirectoryGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <!-- Populated by JS -->
         </div>
       </div>
     </div>
   </section>
 
   <!-- =======================================================================
-       5. FOOTER
+       4. FOOTER
        ======================================================================= -->
   <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
       <div class="flex items-center gap-2">
         <span class="font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
-        <span>• Official &amp; Community Event Engine</span>
+        <span>&bull; Official &amp; Community Event Engine</span>
       </div>
       <div class="flex items-center gap-4">
         <a href="index.html" class="hover:text-gray-300">Home &amp; Live Map</a>
+        <a href="classes.html" class="hover:text-gray-300">Classes &amp; Homologation</a>
         <a href="airboss.html" class="hover:text-gray-300">Airboss Console</a>
       </div>
     </div>
@@ -465,47 +380,89 @@
     }
 
     function renderEventsDirectory() {
+      const officialGrid = document.getElementById("officialEventsHighlightGrid");
       const grid = document.getElementById("eventsDirectoryGrid");
-      const filtered = eventsList.filter(ev => {
+
+      // Load any locally created events so they appear immediately
+      let customEvents = [];
+      try {
+        customEvents = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
+      } catch (_e) {}
+      const mergedEvents = [...customEvents, ...eventsList.filter(e => !customEvents.some(c => c.id === e.id))];
+
+      // 1. Render Highlighted Official Events at the top
+      const officialEvents = mergedEvents.filter(ev => ev.type === "OFFICIAL");
+      officialGrid.innerHTML = officialEvents.map(ev => {
+        const isLive = ev.status === "LIVE";
+        return `
+          <a href="event.html?id=${encodeURIComponent(ev.id)}"
+            class="block rounded-2xl border-2 border-rose-500/45 bg-gradient-to-br from-rose-950/25 via-[#121722] to-[#121722] p-5 hover:border-rose-400 transition-all shadow-xl group">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              ${getEventTypeBadge(ev.type)}
+              <span class="font-mono text-[11px] font-bold ${isLive ? "text-emerald-400" : "text-gray-300"}">
+                ${isLive ? "&#9679; " : ""}${escapeHtml(ev.scheduleLabel)}
+              </span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-black italic uppercase text-white group-hover:text-rose-300 transition-colors">
+              ${escapeHtml(ev.title)}
+            </h3>
+            <p class="mt-1 font-mono text-xs text-gray-300">
+              ${escapeHtml(ev.venue)} &bull; ${escapeHtml(ev.raceClass)}
+            </p>
+            <p class="mt-2 text-xs text-gray-400">
+              Start: <span class="text-white font-semibold">${escapeHtml(ev.startMode)}</span> &bull; Format: ${escapeHtml(ev.format)}
+            </p>
+            <div class="mt-4 pt-3 border-t border-rose-500/20 flex items-center justify-between text-xs font-mono">
+              <span class="text-gray-300">${ev.roster.length} / ${ev.maxSlots} Pilots Checked In</span>
+              <span class="font-bold text-rose-300 group-hover:translate-x-0.5 transition-transform">
+                Open Event Page &rarr;
+              </span>
+            </div>
+          </a>
+        `;
+      }).join("");
+
+      // 2. Render Community Scheduled & Ad-Hoc Events below
+      const otherEvents = mergedEvents.filter(ev => {
+        if (ev.type === "OFFICIAL") return false;
         if (activeFilter === "ALL") return true;
         if (activeFilter === "LIVE") return ev.status === "LIVE";
         return ev.type === activeFilter;
       });
 
       document.getElementById("eventsCountLabel").textContent =
-        `Showing ${filtered.length} ${filtered.length === 1 ? "event" : "events"}`;
+        `Showing ${otherEvents.length} community & ad-hoc ${otherEvents.length === 1 ? "event" : "events"}`;
 
-      grid.innerHTML = filtered.map(ev => {
-        const isSelected = ev.id === selectedEventId;
+      grid.innerHTML = otherEvents.map(ev => {
         const isLive = ev.status === "LIVE";
         return `
-          <div onclick="selectEvent('${ev.id}')"
-            class="cursor-pointer rounded-2xl border ${isSelected ? "border-sky-400 bg-sky-950/15" : "border-gray-800 bg-[#121722] hover:border-gray-600"} p-5 transition-all flex flex-col justify-between shadow-lg">
+          <a href="event.html?id=${encodeURIComponent(ev.id)}"
+            class="block rounded-2xl border border-gray-800 bg-[#121722] hover:border-sky-500/50 p-5 transition-all flex flex-col justify-between shadow-lg group">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 ${getEventTypeBadge(ev.type)}
                 <span class="font-mono text-[11px] font-bold ${isLive ? "text-emerald-400" : "text-gray-400"}">
-                  ${isLive ? "● " : ""}${escapeHtml(ev.scheduleLabel)}
+                  ${isLive ? "&#9679; " : ""}${escapeHtml(ev.scheduleLabel)}
                 </span>
               </div>
-              <h3 class="font-display text-xl font-black italic uppercase text-white">
+              <h3 class="font-display text-xl font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
                 ${escapeHtml(ev.title)}
               </h3>
               <p class="mt-1 font-mono text-xs text-gray-400">
-                ${escapeHtml(ev.venue)} • ${escapeHtml(ev.raceClass)}
+                ${escapeHtml(ev.venue)} &bull; ${escapeHtml(ev.raceClass)}
               </p>
               <p class="mt-2 text-xs text-gray-300">
-                Start: <span class="text-white font-semibold">${escapeHtml(ev.startMode)}</span> • Host: ${escapeHtml(ev.organizer)}
+                Start: <span class="text-white font-semibold">${escapeHtml(ev.startMode)}</span> &bull; Host: ${escapeHtml(ev.organizer)}
               </p>
             </div>
 
             <div class="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs font-mono">
               <span class="text-gray-300">${ev.roster.length} / ${ev.maxSlots} Pilots Checked In</span>
-              <span class="font-bold ${isSelected ? "text-sky-300" : "text-gray-300"}">
-                ${isSelected ? "Inspecting Bracket ↓" : "View Bracket & Check In →"}
+              <span class="font-bold text-sky-400 group-hover:translate-x-0.5 transition-transform">
+                Open Event Page &rarr;
               </span>
             </div>
-          </div>
+          </a>
         `;
       }).join("");
     }
@@ -646,6 +603,8 @@
         startMode,
         format: isAdHoc ? "Instant Multi-Lap Heat (Max 8)" : "10m Qualifying + 7+1 Finals",
         organizer: type === "OFFICIAL" ? "PylonGP Race Control" : `${organizerName} (Host)`,
+        ownerCallsign: organizerName,
+        ownerUserId: currentAuthUser?.id || null,
         maxSlots: 8,
         roster: [
           {
@@ -656,6 +615,19 @@
             ballast: "OK (+180 lbs)",
             status: isAdHoc ? "IN LOITER" : "REGISTERED"
           }
+        ]
+      };
+
+      // Persist new event so its dedicated event.html?id=... page loads it immediately
+      try {
+        const stored = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
+        stored.unshift(newEvent);
+        localStorage.setItem("pylongp_custom_events", JSON.stringify(stored));
+      } catch (_e) {}
+
+      closeCreateEventModal();
+      window.location.href = `event.html?id=${encodeURIComponent(newEvent.id)}`;
+    }
         ]
       };
 
@@ -716,19 +688,8 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(window.location.search);
-      const requestedEvent = params.get("event");
-      if (requestedEvent && eventsList.some(e => e.id === requestedEvent)) {
-        selectedEventId = requestedEvent;
-      }
-
       initAuthSession();
       renderEventsDirectory();
-      renderSelectedEventDetail();
-
-      if (requestedEvent) {
-        document.getElementById("event-detail-view")?.scrollIntoView({ behavior: "smooth" });
-      }
     });
   </script>
 </body>

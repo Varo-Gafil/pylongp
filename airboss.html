@@ -77,7 +77,7 @@
               VERIFYING ACCESS...
             </span>
           </div>
-          <p class="text-[11px] text-gray-400 font-mono kb-hide">123.45 MHz VHF • "RACE ##" STANDARDIZED CALLOUTS</p>
+          <p id="airbossEventSubtitle" class="text-[11px] text-gray-400 font-mono kb-hide">123.45 MHz VHF • "RACE ##" STANDARDIZED CALLOUTS</p>
         </div>
       </div>
 
@@ -272,7 +272,7 @@
     let supabaseClient = null;
     let isOfficialVerified = false;
     let isPreviewMode = false;
-
+    let controlledEventId = new URLSearchParams(window.location.search).get("event") || "ev_kmhv_s1";
     // Airboss State
     const STAGES = [
       "Stage 1: Pre-Session Ballast Check",
@@ -348,6 +348,8 @@
         }
 
         isOfficialVerified = true;
+        document.getElementById("airbossEventSubtitle").textContent =
+          `EVENT: ${controlledEventId.toUpperCase()} • 123.45 MHz VHF • "RACE ##" CALLOUTS`;
         unlockConsole(`OFFICIAL: ${pilot.pilot_callsign.toUpperCase()}`);
       } catch (err) {
         showPermissionGate("Unable to verify Airboss credentials. Check your network or enter Offline Preview Mode.");

@@ -266,7 +266,7 @@
           </div>
 
           <div class="flex flex-wrap gap-3 shrink-0">
-            <a href="events.html?event=ev_kmhv_s1" class="rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
+            <a href="event.html?id=ev_kmhv_s1" class="rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
               Enter Season 1 Opener
             </a>
             <a href="classes.html" class="rounded-xl border border-gray-700 bg-gray-900/90 px-5 py-3 text-sm font-bold text-white hover:border-gray-500 transition-all">
@@ -479,7 +479,7 @@
       if (!container) return;
 
       container.innerHTML = SIDEBAR_EVENTS.map(ev => `
-        <a href="events.html?event=${encodeURIComponent(ev.id)}"
+        <a href="event.html?id=${encodeURIComponent(ev.id)}"
            class="block rounded-xl border border-gray-800 bg-gray-950/80 p-3 hover:border-sky-500/50 hover:bg-sky-950/15 transition-all group">
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${ev.typeClass}">
