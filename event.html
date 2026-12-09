@@ -369,8 +369,8 @@
         id: "ev_kmhv_s1",
         title: "Season 1 Opener — Mojave Desert Cup",
         type: "OFFICIAL",
-        status: "LIVE",
-        scheduleLabel: "LIVE NOW • HEAT 1",
+        status: "UPCOMING",
+        scheduleLabel: "UPCOMING • SEASON 1",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
         startMode: "Standing Runway Grid",
@@ -378,67 +378,22 @@
         organizer: "PylonGP Race Control",
         ownerCallsign: "sryth",
         maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "IN GRID" },
-          { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "IN GRID" },
-          { slot: 3, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "HOLDING" },
-          { slot: 4, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballast: "OK (+240 lbs)", status: "HOLDING" }
-        ]
-      },
-      ev_klru_s1: {
-        id: "ev_klru_s1",
-        title: "SkyFiesta Revival — Las Cruces GP",
-        type: "OFFICIAL",
-        status: "UPCOMING",
-        scheduleLabel: "SAT, DEC 12 • 20:00 UTC",
-        venue: "KLRU • Las Cruces High-Speed Oval",
-        raceClass: "Experimental Sport Class",
-        startMode: "Rolling Departure Loiter",
-        format: "10m Qualifying + 7+1 Finals",
-        organizer: "PylonGP Race Control",
-        ownerCallsign: "sryth",
-        maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Lancair Legacy RG", ballast: "OK (+160 lbs)", status: "REGISTERED" },
-          { slot: 2, raceNum: 8, callsign: "sidewinder", aircraft: "Lancair Legacy RG", ballast: "OK (+160 lbs)", status: "REGISTERED" }
-        ]
-      },
-      ev_comm_1: {
-        id: "ev_comm_1",
-        title: "West Coast Wingmen Sunday Cup",
-        type: "COMMUNITY",
-        status: "UPCOMING",
-        scheduleLabel: "SUN, DEC 13 • 02:00 UTC",
-        venue: "KMHV • Mojave Aerobatic Circuit",
-        raceClass: "Aerobatic Class",
-        startMode: "Standing Runway Grid",
-        format: "10m Qualifying + 8-Plane Shootout",
-        organizer: "viper_02",
-        ownerCallsign: "viper_02",
-        maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "REGISTERED" },
-          { slot: 2, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "REGISTERED" },
-          { slot: 3, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballast: "PENDING", status: "REGISTERED" }
-        ]
+        roster: []
       },
       ev_adhoc_1: {
         id: "ev_adhoc_1",
         title: "Mojave Open Practice & Pick-Up Heats",
         type: "ADHOC",
-        status: "LIVE",
+        status: "UPCOMING",
         scheduleLabel: "AD-HOC • OPEN LOBBY",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
         startMode: "Rolling Departure Loiter",
         format: "Instant 5-Lap Heat (Auto-Starts at 4+ Pilots)",
-        organizer: "mojave_ace",
-        ownerCallsign: "mojave_ace",
+        organizer: "PylonGP Race Control",
+        ownerCallsign: "sryth",
         maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "IN LOITER" },
-          { slot: 2, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballast: "OK (+240 lbs)", status: "IN LOITER" }
-        ]
+        roster: []
       }
     };
 
@@ -448,114 +403,157 @@
     function loadActiveEventFromParams() {
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id") || params.get("event") || "ev_kmhv_s1";
+      const baseEvent = SEED_EVENTS[id] || SEED_EVENTS.ev_kmhv_s1;
+      activeEvent = { ...baseEvent };
+    }
 
-      // Check localStorage custom events created on events.html first
-      let customEvents = [];
+    async function fetchEventFromSupabase(eventId) {
+      if (!supabaseClient) return;
       try {
-        customEvents = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
-      } catch (_e) {}
+        const { data: row, error } = await supabaseClient
+          .from("race_events")
+          .select("*")
+          .eq("id", eventId)
+          .maybeSingle();
 
-      let statusOverrides = {};
-      try {
-        statusOverrides = JSON.parse(localStorage.getItem("pylongp_event_overrides") || "{}");
-      } catch (_e) {}
+        if (!error && row) {
+          const { data: entries } = await supabaseClient
+            .from("heat_entries")
+            .select("*")
+            .eq("event_id", eventId)
+            .order("slot_number", { ascending: true });
 
-      const customMatch = customEvents.find(e => e.id === id);
-      const baseEvent = customMatch || SEED_EVENTS[id] || SEED_EVENTS.ev_kmhv_s1;
-      activeEvent = statusOverrides[baseEvent.id]
-        ? { ...baseEvent, ...statusOverrides[baseEvent.id] }
-        : { ...baseEvent };
+          const status = (row.status || "UPCOMING").toUpperCase();
+          const icao = (row.course_id || "kmhv_aero_1").split("_")[0].toUpperCase();
+
+          activeEvent = {
+            id: row.id,
+            title: row.title,
+            type: row.event_type || "ADHOC",
+            status,
+            scheduleLabel: status === "LIVE" ? "LIVE NOW" : status,
+            venue: `${icao} • ${row.course_id || "kmhv_aero_1"}`,
+            raceClass: row.race_class || "Aerobatic Class",
+            startMode: row.start_mode || "Standing Runway Grid",
+            format: row.event_type === "ADHOC" ? "Instant Multi-Lap Heat (Max 8)" : "10m Qualifying + 7+1 Finals",
+            organizer: row.event_type === "OFFICIAL" ? "PylonGP Race Control" : "Community Host",
+            ownerCallsign: activeEvent?.ownerCallsign || "",
+            ownerUserId: row.created_by || null,
+            maxSlots: 8,
+            roster: (entries || []).map(e => ({
+              slot: e.slot_number,
+              raceNum: e.race_number,
+              callsign: e.pilot_callsign,
+              aircraft: e.aircraft_name || "Extra 330LT",
+              ballast: e.ballast_verified ? "OK" : "PENDING",
+              status: e.checked_in ? "IN POS" : "REGISTERED"
+            }))
+          };
+          renderEventPage();
+        }
+      } catch (err) {
+        console.error("Failed to fetch event from Supabase:", err);
+      }
     }
 
     function getEventTypeBadge(type) {
       if (type === "OFFICIAL") {
-        return '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 font-mono text-xs font-bold text-rose-300">&#127942; OFFICIAL PYLONGP SERIES</span>';
+        return '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">&#127942; OFFICIAL SERIES</span>';
       }
       if (type === "COMMUNITY") {
-        return '<span class="rounded bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300">&#128197; COMMUNITY SCHEDULED</span>';
+        return '<span class="rounded bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">&#128197; COMMUNITY SCHEDULED</span>';
       }
-      return '<span class="rounded bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-300">&#9889; PLAYER AD-HOC LOBBY</span>';
+      return '<span class="rounded bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">&#9889; PLAYER AD-HOC</span>';
+    }
+
+    function evaluateOwnerPermissions() {
+      const signedInCallsign = currentPilotProfile?.pilot_callsign?.toLowerCase();
+      const signedInId = currentAuthUser?.id;
+      const isOfficial = Boolean(currentPilotProfile?.is_race_official);
+
+      const isCreator =
+        (signedInId && activeEvent?.ownerUserId && signedInId === activeEvent.ownerUserId) ||
+        (signedInCallsign && activeEvent?.ownerCallsign && signedInCallsign === activeEvent.ownerCallsign.toLowerCase());
+
+      isOwnerOrOfficial = Boolean(isOfficial || isCreator);
     }
 
     function renderEventPage() {
       if (!activeEvent) return;
-      const isLive = activeEvent.status === "LIVE";
+      evaluateOwnerPermissions();
 
-      document.title = `PylonGP | ${activeEvent.title}`;
+      const isLive = activeEvent.status === "LIVE";
       document.getElementById("eventBadgesRow").innerHTML = `
         ${getEventTypeBadge(activeEvent.type)}
-        <span class="rounded bg-gray-800 px-2.5 py-0.5 font-mono text-xs font-bold ${isLive ? "text-emerald-400" : "text-gray-300"}">
+        <span class="rounded bg-gray-800 px-2.5 py-0.5 font-mono text-[10px] font-bold ${isLive ? "text-emerald-400" : "text-gray-300"}">
           ${isLive ? "&#9679; " : ""}${escapeHtml(activeEvent.scheduleLabel)}
         </span>
       `;
+
       document.getElementById("eventTitleHeading").textContent = activeEvent.title;
       document.getElementById("eventMetaSubline").textContent =
         `Venue: ${activeEvent.venue} • Class: ${activeEvent.raceClass} (BoP Enforced) • Start: ${activeEvent.startMode}`;
-
       document.getElementById("eventStageBadge").textContent =
-        isLive ? "ACTIVE STAGE: HEAT 1 & PRE-STAGING" : `STATUS: ${activeEvent.status}`;
+        isLive ? "ACTIVE STAGE: HEAT 1 & PRE-STAGING" : "STAGE: OPEN REGISTRATION & BALLAST PREP";
       document.getElementById("rosterSlotCount").textContent =
         `${activeEvent.roster.length} / ${activeEvent.maxSlots} SLOTS`;
       document.getElementById("eventFormatFooter").textContent = `Format: ${activeEvent.format}`;
       document.getElementById("eventHostFooter").textContent = `Organizer: ${activeEvent.organizer}`;
 
-      // Wire Airboss links with ?event=<id>
-      const airbossUrl = `airboss.html?event=${encodeURIComponent(activeEvent.id)}`;
-      document.getElementById("headerAirbossBtn").href = airbossUrl;
-      document.getElementById("heroAirbossBtn").href = airbossUrl;
-      document.getElementById("panelAirbossBtn").href = airbossUrl;
-
-      // Render Roster
-      const rosterEl = document.getElementById("eventRosterList");
-      rosterEl.innerHTML = activeEvent.roster.map(p => `
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-800 bg-gray-950/80 px-4 py-3 text-xs">
-          <div class="flex items-center gap-3">
-            <span class="font-mono font-bold text-gray-500">S${p.slot}</span>
-            <span class="rounded bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 font-mono font-bold text-sky-300">
-              #${String(p.raceNum).padStart(2, "0")}
-            </span>
-            <span class="font-bold text-white text-sm">${escapeHtml(p.callsign)}</span>
-            <span class="text-gray-400 hidden sm:inline">&bull; ${escapeHtml(p.aircraft)}</span>
-          </div>
-          <div class="flex items-center gap-2 font-mono text-[11px]">
-            <span class="text-gray-400">${escapeHtml(p.ballast)}</span>
-            <span class="rounded bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300 font-bold">${escapeHtml(p.status)}</span>
-            ${isOwnerOrOfficial ? `<button data-remove-callsign="${escapeHtml(p.callsign)}" class="remove-pilot-btn rounded border border-rose-500/40 px-2 py-0.5 text-rose-300 hover:bg-rose-500/20">Remove</button>` : ""}
-          </div>
-        </div>
-      `).join("");
-
-      updateOwnerPermissionsUI();
-    }
-
-    function updateOwnerPermissionsUI() {
-      const signedInCallsign = (currentPilotProfile?.pilot_callsign || "").toLowerCase();
-      const ownerCallsign = (activeEvent?.ownerCallsign || "").toLowerCase();
-
-      // Owner of the event OR a verified Race Official can manage the event and launch Airboss
-      isOwnerOrOfficial = Boolean(
-        currentPilotProfile?.is_race_official ||
-        (signedInCallsign && ownerCallsign && signedInCallsign === ownerCallsign) ||
-        (currentAuthUser && activeEvent?.ownerUserId === currentAuthUser.id)
-      );
-
+      // Configure Airboss / Race Control links with ?event=...
+      const airbossHref = `airboss.html?event=${encodeURIComponent(activeEvent.id)}`;
+      const headerAb = document.getElementById("headerAirbossBtn");
+      const heroAb = document.getElementById("heroAirbossBtn");
+      const panelAb = document.getElementById("panelAirbossBtn");
       const ownerPanel = document.getElementById("ownerManagePanel");
-      const headerAirboss = document.getElementById("headerAirbossBtn");
-      const heroAirboss = document.getElementById("heroAirbossBtn");
+
+      if (headerAb) headerAb.href = airbossHref;
+      if (heroAb) heroAb.href = airbossHref;
+      if (panelAb) panelAb.href = airbossHref;
 
       if (isOwnerOrOfficial) {
-        ownerPanel.classList.remove("hidden");
-        headerAirboss.classList.remove("hidden");
-        headerAirboss.classList.add("inline-flex");
-        heroAirboss.classList.remove("hidden");
-        heroAirboss.classList.add("inline-flex");
-        document.getElementById("ownerStatusSelect").value = activeEvent.status;
-        document.getElementById("ownerIdentityLabel").textContent =
-          `Verified Access: ${signedInCallsign || "Event Organizer"}`;
+        headerAb?.classList.remove("hidden");
+        headerAb?.classList.add("inline-flex");
+        heroAb?.classList.remove("hidden");
+        heroAb?.classList.add("inline-flex");
+        ownerPanel?.classList.remove("hidden");
+        document.getElementById("ownerStatusSelect").value = activeEvent.status || "UPCOMING";
+        document.getElementById("ownerIdentityLabel").textContent = currentPilotProfile?.is_race_official
+          ? `Race Official Clearance (${currentPilotProfile.pilot_callsign})`
+          : `Event Owner (${currentPilotProfile?.pilot_callsign || activeEvent.organizer})`;
       } else {
-        ownerPanel.classList.add("hidden");
-        headerAirboss.classList.add("hidden");
-        heroAirboss.classList.add("hidden");
+        headerAb?.classList.add("hidden");
+        headerAb?.classList.remove("inline-flex");
+        heroAb?.classList.add("hidden");
+        heroAb?.classList.remove("inline-flex");
+        ownerPanel?.classList.add("hidden");
+      }
+
+      const rosterEl = document.getElementById("eventRosterList");
+      if (activeEvent.roster.length === 0) {
+        rosterEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-900/50 p-6 text-center text-xs text-gray-400">
+            No pilots checked in yet. Click <strong class="text-emerald-400">+ Check In to Event</strong> to claim Slot 1.
+          </div>
+        `;
+      } else {
+        rosterEl.innerHTML = activeEvent.roster.map(p => `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-800 bg-gray-900/80 px-3.5 py-2.5 text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono font-bold text-gray-500">S${p.slot}</span>
+              <span class="rounded bg-sky-500/15 px-2 py-0.5 font-mono font-bold text-sky-300">
+                #${String(p.raceNum).padStart(2, "0")}
+              </span>
+              <span class="font-bold text-white">${escapeHtml(p.callsign)}</span>
+              <span class="text-gray-400 hidden sm:inline">&bull; ${escapeHtml(p.aircraft)}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-[11px]">
+              <span class="text-gray-400">${escapeHtml(p.ballast)}</span>
+              <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300 font-bold">${escapeHtml(p.status)}</span>
+              ${isOwnerOrOfficial ? `<button data-remove-callsign="${escapeHtml(p.callsign)}" class="remove-pilot-btn rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">Remove</button>` : ""}
+            </div>
+          </div>
+        `).join("");
       }
     }
 
@@ -587,7 +585,7 @@
       map.fitBounds(L.latLngBounds(KMHV_PYLONS.map(p => [p.lat, p.lon])).pad(0.25));
     }
 
-    function checkInCurrentPilot() {
+    async function checkInCurrentPilot() {
       if (!activeEvent) return;
       const callsign = currentPilotProfile?.pilot_callsign || "guest_pilot";
       const raceNum = currentPilotProfile?.race_number || 42;
@@ -601,8 +599,24 @@
         return;
       }
 
+      const nextSlot = activeEvent.roster.length + 1;
+
+      if (supabaseClient && currentAuthUser) {
+        await supabaseClient.from("heat_entries").insert({
+          event_id: activeEvent.id,
+          heat_code: "HEAT_1",
+          slot_number: nextSlot,
+          pilot_user_id: currentAuthUser.id,
+          pilot_callsign: callsign,
+          race_number: raceNum,
+          aircraft_name: "Extra 330LT",
+          ballast_verified: true,
+          checked_in: true
+        });
+      }
+
       activeEvent.roster.push({
-        slot: activeEvent.roster.length + 1,
+        slot: nextSlot,
         raceNum,
         callsign,
         aircraft: "Extra 330LT",
@@ -610,31 +624,7 @@
         status: activeEvent.status === "LIVE" ? "HOLDING" : "REGISTERED"
       });
       document.getElementById("checkInPilotBtn").textContent = "✓ Checked In to Grid";
-      persistCustomEventIfNeeded();
       renderEventPage();
-    }
-
-    function persistCustomEventIfNeeded() {
-      try {
-        // Persist overrides for ANY event (including seeded official/community events)
-        const overrides = JSON.parse(localStorage.getItem("pylongp_event_overrides") || "{}");
-        overrides[activeEvent.id] = {
-          title: activeEvent.title,
-          status: activeEvent.status,
-          scheduleLabel: activeEvent.scheduleLabel,
-          raceClass: activeEvent.raceClass,
-          startMode: activeEvent.startMode,
-          roster: activeEvent.roster
-        };
-        localStorage.setItem("pylongp_event_overrides", JSON.stringify(overrides));
-
-        const list = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
-        const idx = list.findIndex(e => e.id === activeEvent.id);
-        if (idx >= 0) {
-          list[idx] = activeEvent;
-          localStorage.setItem("pylongp_custom_events", JSON.stringify(list));
-        }
-      } catch (_e) {}
     }
 
     async function saveEventStatusUpdate() {
@@ -645,24 +635,26 @@
 
       const nextStatus = selectEl.value;
       activeEvent.status = nextStatus;
-      if (nextStatus === "LIVE") {
-        activeEvent.scheduleLabel = "LIVE NOW";
-      } else if (nextStatus === "COMPLETED") {
-        activeEvent.scheduleLabel = "COMPLETED";
-      } else if (nextStatus === "UPCOMING" && (activeEvent.scheduleLabel === "LIVE NOW" || activeEvent.scheduleLabel === "COMPLETED")) {
-        activeEvent.scheduleLabel = "UPCOMING";
-      }
+      activeEvent.scheduleLabel = nextStatus === "LIVE" ? "LIVE NOW" : nextStatus;
 
-      persistCustomEventIfNeeded();
-
-      // Sync to Supabase race_events table if configured and signed in
       if (supabaseClient && currentAuthUser) {
-        try {
-          await supabaseClient
-            .from("race_events")
-            .update({ status: activeEvent.status })
-            .eq("id", activeEvent.id);
-        } catch (_err) {}
+        const { error } = await supabaseClient
+          .from("race_events")
+          .update({
+            title: activeEvent.title,
+            status: activeEvent.status,
+            race_class: activeEvent.raceClass,
+            start_mode: activeEvent.startMode
+          })
+          .eq("id", activeEvent.id);
+
+        if (error) {
+          if (toastEl) {
+            toastEl.textContent = `Database error: ${error.message}`;
+            toastEl.classList.remove("hidden");
+          }
+          return;
+        }
       }
 
       renderEventPage();
@@ -674,6 +666,7 @@
         }, 1800);
       }
       if (toastEl) {
+        toastEl.textContent = "✓ Event saved to Supabase database.";
         toastEl.classList.remove("hidden");
         setTimeout(() => {
           toastEl.classList.add("hidden");
@@ -691,7 +684,15 @@
 
     function bindPageEvents() {
       document.getElementById("checkInPilotBtn")?.addEventListener("click", checkInCurrentPilot);
-      document.getElementById("discordAuthBtn")?.addEventListener("click", () => {
+
+      document.getElementById("discordAuthBtn")?.addEventListener("click", async () => {
+        if (supabaseClient && !currentAuthUser) {
+          await supabaseClient.auth.signInWithOAuth({
+            provider: "discord",
+            options: { redirectTo: window.location.origin + window.location.pathname + window.location.search }
+          });
+          return;
+        }
         window.location.href = "index.html";
       });
 
@@ -699,7 +700,6 @@
         activeEvent.status = e.target.value;
         if (activeEvent.status === "LIVE") activeEvent.scheduleLabel = "LIVE NOW";
         if (activeEvent.status === "COMPLETED") activeEvent.scheduleLabel = "COMPLETED";
-        persistCustomEventIfNeeded();
         renderEventPage();
       });
 
@@ -723,25 +723,30 @@
       document.getElementById("closeEditModalBtn")?.addEventListener("click", closeEdit);
       document.getElementById("cancelEditModalBtn")?.addEventListener("click", closeEdit);
 
-      document.getElementById("saveEditEventBtn")?.addEventListener("click", () => {
+      document.getElementById("saveEditEventBtn")?.addEventListener("click", async () => {
         const nextTitle = document.getElementById("editTitleInput").value.trim();
         if (nextTitle) activeEvent.title = nextTitle;
         activeEvent.raceClass = document.getElementById("editClassSelect").value;
         activeEvent.startMode = document.getElementById("editStartSelect").value;
         activeEvent.scheduleLabel = document.getElementById("editScheduleInput").value.trim() || activeEvent.scheduleLabel;
-        persistCustomEventIfNeeded();
         closeEdit();
-        renderEventPage();
+        await saveEventStatusUpdate();
       });
 
-      document.getElementById("eventRosterList")?.addEventListener("click", e => {
+      document.getElementById("eventRosterList")?.addEventListener("click", async e => {
         const btn = e.target.closest(".remove-pilot-btn");
         if (!btn) return;
         const callsign = btn.getAttribute("data-remove-callsign");
+        if (supabaseClient && currentAuthUser) {
+          await supabaseClient
+            .from("heat_entries")
+            .delete()
+            .eq("event_id", activeEvent.id)
+            .eq("pilot_callsign", callsign);
+        }
         activeEvent.roster = activeEvent.roster
           .filter(p => p.callsign !== callsign)
           .map((p, i) => ({ ...p, slot: i + 1 }));
-        persistCustomEventIfNeeded();
         renderEventPage();
       });
     }
@@ -753,22 +758,41 @@
 
       try {
         supabaseClient = window.supabase.createClient(url, key);
+
+        supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+          if (session?.user) {
+            currentAuthUser = session.user;
+            const { data: profile } = await supabaseClient
+              .from("pilots")
+              .select("*")
+              .eq("user_id", session.user.id)
+              .maybeSingle();
+
+            if (profile) {
+              currentPilotProfile = profile;
+              const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
+              document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
+              renderEventPage();
+            }
+          }
+        });
+
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (!session?.user) return;
+        if (session?.user) {
+          currentAuthUser = session.user;
+          const { data: profile } = await supabaseClient
+            .from("pilots")
+            .select("*")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
 
-        currentAuthUser = session.user;
-        const { data: profile } = await supabaseClient
-          .from("pilots")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-
-        if (profile) {
-          currentPilotProfile = profile;
-          const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
-          document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
-          renderEventPage();
+          if (profile) {
+            currentPilotProfile = profile;
+            const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
+            document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
+          }
         }
+        await fetchEventFromSupabase(activeEvent.id);
       } catch (err) {
         console.error("Event page auth check failed:", err);
       }

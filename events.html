@@ -269,6 +269,41 @@
   </div>
 
   <!-- =======================================================================
+       6B. DISCORD PILOT PROFILE & RACE NUMBER MODAL
+       ======================================================================= -->
+  <div id="pilotProfileModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-2xl border border-indigo-500/40 bg-[#121722] p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-5">
+        <h3 class="font-display text-lg font-extrabold uppercase text-white">Pilot Profile &amp; Race Number</h3>
+        <button onclick="closePilotProfileModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">&#10005;</button>
+      </div>
+      <div id="pilotProfileDiscordInfo" class="mb-4 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-300 font-mono">
+        Connected via Discord
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Pilot Callsign (Matches C# Client)</label>
+          <input id="profileCallsignInput" type="text" placeholder="e.g. sryth" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3.5 py-2.5 font-mono text-sm text-gray-100 focus:border-indigo-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Assigned Race Number (1 &ndash; 99)</label>
+          <input id="profileRaceNumberInput" type="number" min="1" max="99" placeholder="07" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3.5 py-2.5 font-mono text-sm text-gray-100 focus:border-indigo-400 focus:outline-none" />
+          <p class="mt-1.5 text-[11px] text-gray-400">Used by Virtual Airboss for standardized <code class="text-gray-200">"Race ##"</code> radio callouts.</p>
+        </div>
+        <div id="profileSaveFeedback" class="text-xs text-amber-400 hidden"></div>
+      </div>
+      <div class="mt-6 flex items-center justify-between gap-3 pt-4 border-t border-gray-800">
+        <button onclick="signOutPilot()" class="rounded-lg border border-gray-700 px-3.5 py-2.5 text-xs font-semibold text-gray-400 hover:text-white">
+          Sign Out
+        </button>
+        <button onclick="savePilotProfile()" class="rounded-lg bg-[#5865F2] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4752C4]">
+          Save Pilot Profile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
        7. JAVASCRIPT ENGINE
        ======================================================================= -->
   <script>
@@ -276,84 +311,86 @@
     let supabaseClient = null;
     let currentAuthUser = null;
     let currentPilotProfile = null;
-
     let activeFilter = "ALL";
     let selectedEventId = "ev_kmhv_s1";
-
-    // Seed Events (Official, Community Scheduled, and Ad-Hoc)
+    // Seed Events (Fallback when Supabase key is not configured)
     let eventsList = [
       {
         id: "ev_kmhv_s1",
         title: "Season 1 Opener — Mojave Desert Cup",
         type: "OFFICIAL",
-        status: "LIVE",
-        scheduleLabel: "LIVE NOW • HEAT 1",
+        status: "UPCOMING",
+        scheduleLabel: "UPCOMING • SEASON 1",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
         startMode: "Standing Runway Grid",
         format: "10m Qualifying + 7+1 Finals",
         organizer: "PylonGP Race Control",
         maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "IN GRID" },
-          { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "IN GRID" },
-          { slot: 3, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "HOLDING" },
-          { slot: 4, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballast: "OK (+240 lbs)", status: "HOLDING" }
-        ]
-      },
-      {
-        id: "ev_klru_s1",
-        title: "SkyFiesta Revival — Las Cruces GP",
-        type: "OFFICIAL",
-        status: "UPCOMING",
-        scheduleLabel: "SAT, DEC 12 • 20:00 UTC",
-        venue: "KLRU • Las Cruces High-Speed Oval",
-        raceClass: "Experimental Sport Class",
-        startMode: "Rolling Departure Loiter",
-        format: "10m Qualifying + 7+1 Finals",
-        organizer: "PylonGP Race Control",
-        maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Lancair Legacy RG", ballast: "OK (+160 lbs)", status: "REGISTERED" },
-          { slot: 2, raceNum: 8, callsign: "sidewinder", aircraft: "Lancair Legacy RG", ballast: "OK (+160 lbs)", status: "REGISTERED" }
-        ]
-      },
-      {
-        id: "ev_comm_1",
-        title: "West Coast Wingmen Sunday Cup",
-        type: "COMMUNITY",
-        status: "UPCOMING",
-        scheduleLabel: "SUN, DEC 13 • 02:00 UTC",
-        venue: "KMHV • Mojave Aerobatic Circuit",
-        raceClass: "Aerobatic Class",
-        startMode: "Standing Runway Grid",
-        format: "10m Qualifying + 8-Plane Shootout",
-        organizer: "viper_02 (Community Host)",
-        maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballast: "OK (+180 lbs)", status: "REGISTERED" },
-          { slot: 2, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "REGISTERED" },
-          { slot: 3, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballast: "PENDING", status: "REGISTERED" }
-        ]
+        roster: []
       },
       {
         id: "ev_adhoc_1",
         title: "Mojave Open Practice & Pick-Up Heats",
         type: "ADHOC",
-        status: "LIVE",
+        status: "UPCOMING",
         scheduleLabel: "AD-HOC • OPEN LOBBY",
         venue: "KMHV • Mojave Aerobatic Circuit",
         raceClass: "Aerobatic Class",
         startMode: "Rolling Departure Loiter",
         format: "Instant 5-Lap Heat (Auto-Starts at 4+ Pilots)",
-        organizer: "mojave_ace (Ad-Hoc Host)",
+        organizer: "PylonGP Race Control",
         maxSlots: 8,
-        roster: [
-          { slot: 1, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballast: "OK (+40 lbs)", status: "IN LOITER" },
-          { slot: 2, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballast: "OK (+240 lbs)", status: "IN LOITER" }
-        ]
+        roster: []
       }
     ];
+
+    function normalizeDbEventRow(row, entries = []) {
+      const icao = (row.course_id || "kmhv_aero_1").split("_")[0].toUpperCase();
+      const status = (row.status || "UPCOMING").toUpperCase();
+      return {
+        id: row.id,
+        title: row.title,
+        type: row.event_type || "ADHOC",
+        status,
+        scheduleLabel: status === "LIVE" ? "LIVE NOW" : status,
+        venue: `${icao} • ${row.course_id || "kmhv_aero_1"}`,
+        raceClass: row.race_class || "Aerobatic Class",
+        startMode: row.start_mode || "Standing Runway Grid",
+        format: row.event_type === "ADHOC" ? "Instant Multi-Lap Heat (Max 8)" : "10m Qualifying + 7+1 Finals",
+        organizer: row.event_type === "OFFICIAL" ? "PylonGP Race Control" : "Community Host",
+        ownerUserId: row.created_by || null,
+        maxSlots: 8,
+        roster: entries.map(e => ({
+          slot: e.slot_number,
+          raceNum: e.race_number,
+          callsign: e.pilot_callsign,
+          aircraft: e.aircraft_name || "Extra 330LT",
+          ballast: e.ballast_verified ? "OK" : "PENDING",
+          status: e.checked_in ? "IN POS" : "REGISTERED"
+        }))
+      };
+    }
+
+    async function loadEventsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data: evRows, error } = await supabaseClient
+          .from("race_events")
+          .select("*")
+          .order("created_at", { ascending: true });
+
+        if (!error && Array.isArray(evRows)) {
+          const { data: entryRows } = await supabaseClient.from("heat_entries").select("*");
+          eventsList = evRows.map(r =>
+            normalizeDbEventRow(r, (entryRows || []).filter(e => e.event_id === r.id))
+          );
+          renderEventsDirectory();
+        }
+      } catch (err) {
+        console.error("Failed to fetch race_events:", err);
+      }
+    }
 
     // -------------------------------------------------------------------------
     // RENDER DIRECTORY & SELECTED EVENT DETAIL
@@ -382,13 +419,10 @@
     function renderEventsDirectory() {
       const officialGrid = document.getElementById("officialEventsHighlightGrid");
       const grid = document.getElementById("eventsDirectoryGrid");
+      const countLabel = document.getElementById("eventsCountLabel");
+      if (!officialGrid || !grid) return;
 
-      // Load any locally created events so they appear immediately
-      let customEvents = [];
-      try {
-        customEvents = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
-      } catch (_e) {}
-      const mergedEvents = [...customEvents, ...eventsList.filter(e => !customEvents.some(c => c.id === e.id))];
+      const mergedEvents = Array.isArray(eventsList) ? [...eventsList] : [];
 
       // 1. Render Highlighted Official Events at the top
       const officialEvents = mergedEvents.filter(ev => ev.type === "OFFICIAL");
@@ -430,8 +464,10 @@
         return ev.type === activeFilter;
       });
 
-      document.getElementById("eventsCountLabel").textContent =
-        `Showing ${otherEvents.length} community & ad-hoc ${otherEvents.length === 1 ? "event" : "events"}`;
+      if (countLabel) {
+        countLabel.textContent =
+          `Showing ${otherEvents.length} community & ad-hoc ${otherEvents.length === 1 ? "event" : "events"}`;
+      }
 
       grid.innerHTML = otherEvents.map(ev => {
         const isLive = ev.status === "LIVE";
@@ -549,6 +585,17 @@
     // -------------------------------------------------------------------------
     // CREATE EVENT MODAL (OFFICIAL, COMMUNITY SCHEDULED, OR AD-HOC)
     // -------------------------------------------------------------------------
+    function toggleScheduleInput() {
+      const typeEl = document.getElementById("newEvType");
+      const wrapper = document.getElementById("scheduleDateWrapper");
+      if (!typeEl || !wrapper) return;
+      if (typeEl.value === "ADHOC") {
+        wrapper.classList.add("hidden");
+      } else {
+        wrapper.classList.remove("hidden");
+      }
+    }
+
     function openCreateEventModal() {
       document.getElementById("createEvFeedback").classList.add("hidden");
       toggleScheduleInput();
@@ -559,21 +606,12 @@
 
     function closeCreateEventModal() {
       const modal = document.getElementById("createEventModal");
+      if (!modal) return;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
-    function toggleScheduleInput() {
-      const type = document.getElementById("newEvType").value;
-      const wrapper = document.getElementById("scheduleDateWrapper");
-      if (type === "ADHOC") {
-        wrapper.classList.add("hidden");
-      } else {
-        wrapper.classList.remove("hidden");
-      }
-    }
-
-    function publishNewEvent() {
+    async function publishNewEvent() {
       const title = document.getElementById("newEvTitle").value.trim();
       const type = document.getElementById("newEvType").value;
       const venue = document.getElementById("newEvVenue").value;
@@ -591,13 +629,35 @@
       const organizerName = currentPilotProfile?.pilot_callsign || "Community Pilot";
       const raceNum = currentPilotProfile?.race_number || 7;
       const isAdHoc = type === "ADHOC";
+      const newId = "ev_" + Date.now();
+      const courseId = venue.startsWith("KLRU") ? "klru_sport_1" : "kmhv_aero_1";
+
+      // Insert directly into Supabase race_events if connected & signed in
+      if (supabaseClient && currentAuthUser) {
+        const { error } = await supabaseClient.from("race_events").insert({
+          id: newId,
+          title,
+          event_type: type,
+          status: isAdHoc ? "LIVE" : "UPCOMING",
+          course_id: courseId,
+          race_class: raceClass,
+          start_mode: startMode,
+          current_stage: isAdHoc ? "OPEN_LOBBY" : "REGISTRATION_OPEN",
+          created_by: currentAuthUser.id
+        });
+        if (error) {
+          feedback.textContent = `Could not save to database: ${error.message}`;
+          feedback.classList.remove("hidden");
+          return;
+        }
+      }
 
       const newEvent = {
-        id: "ev_" + Date.now(),
+        id: newId,
         title,
         type,
         status: isAdHoc ? "LIVE" : "UPCOMING",
-        scheduleLabel: isAdHoc ? "AD-HOC • STARTING NOW" : (schedInput || "SCHEDULED • TBD UTC"),
+        scheduleLabel: isAdHoc ? "AD-HOC • STARTING NOW" : (schedInput || "UPCOMING"),
         venue,
         raceClass,
         startMode,
@@ -618,13 +678,7 @@
         ]
       };
 
-      // Persist new event so its dedicated event.html?id=... page loads it immediately
-      try {
-        const stored = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
-        stored.unshift(newEvent);
-        localStorage.setItem("pylongp_custom_events", JSON.stringify(stored));
-      } catch (_e) {}
-
+      eventsList.unshift(newEvent);
       closeCreateEventModal();
       window.location.href = `event.html?id=${encodeURIComponent(newEvent.id)}`;
     }
@@ -632,6 +686,31 @@
     // -------------------------------------------------------------------------
     // DISCORD AUTH SESSION CHECK
     // -------------------------------------------------------------------------
+    // DISCORD AUTH SESSION CHECK & PROFILE MODAL
+    // -------------------------------------------------------------------------
+    async function applyAuthenticatedSession(user) {
+      currentAuthUser = user;
+      const { data: profile } = await supabaseClient
+        .from("pilots")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (profile) {
+        currentPilotProfile = profile;
+        const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
+        document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
+
+        if (profile.is_race_official) {
+          const airbossLink = document.getElementById("airbossNavLink");
+          airbossLink.classList.remove("hidden");
+          airbossLink.classList.add("inline-flex");
+        }
+      } else {
+        document.getElementById("discordAuthBtnText").textContent = "Setup Pilot Profile";
+      }
+    }
+
     async function initAuthSession() {
       const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
       const key = localStorage.getItem("pylongp_supabase_key") || "";
@@ -639,34 +718,116 @@
 
       try {
         supabaseClient = window.supabase.createClient(url, key);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (!session?.user) return;
 
-        currentAuthUser = session.user;
-        const { data: profile } = await supabaseClient
-          .from("pilots")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-
-        if (profile) {
-          currentPilotProfile = profile;
-          const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
-          document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
-
-          if (profile.is_race_official) {
-            const airbossLink = document.getElementById("airbossNavLink");
-            airbossLink.classList.remove("hidden");
-            airbossLink.classList.add("inline-flex");
+        supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+          if (session?.user) {
+            await applyAuthenticatedSession(session.user);
+          } else {
+            currentAuthUser = null;
+            currentPilotProfile = null;
+            document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
+            document.getElementById("airbossNavLink").classList.add("hidden");
           }
+        });
+
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session?.user) {
+          await applyAuthenticatedSession(session.user);
         }
+        await loadEventsFromSupabase();
       } catch (err) {
         console.error("Auth check failed:", err);
       }
     }
 
-    function handleDiscordAuthClick() {
-      window.location.href = "index.html";
+    async function handleDiscordAuthClick() {
+      if (!supabaseClient) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      if (currentAuthUser) {
+        openPilotProfileModal();
+        return;
+      }
+
+      const redirectTo = window.location.origin + window.location.pathname;
+      await supabaseClient.auth.signInWithOAuth({
+        provider: "discord",
+        options: { redirectTo }
+      });
+    }
+
+    function openPilotProfileModal() {
+      if (!currentAuthUser) return;
+      const discordMeta = currentAuthUser.user_metadata || {};
+      const discordHandle = discordMeta.full_name || discordMeta.name || currentAuthUser.email || "Discord Pilot";
+      document.getElementById("pilotProfileDiscordInfo").textContent = `Connected as ${discordHandle}`;
+
+      document.getElementById("profileCallsignInput").value =
+        currentPilotProfile?.pilot_callsign || (discordMeta.name || "").toLowerCase().replace(/\s+/g, "_");
+      document.getElementById("profileRaceNumberInput").value =
+        currentPilotProfile?.race_number || "";
+      document.getElementById("profileSaveFeedback").classList.add("hidden");
+
+      const modal = document.getElementById("pilotProfileModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closePilotProfileModal() {
+      const modal = document.getElementById("pilotProfileModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function savePilotProfile() {
+      if (!supabaseClient || !currentAuthUser) return;
+      const callsign = document.getElementById("profileCallsignInput").value.trim().toLowerCase();
+      const raceNum = parseInt(document.getElementById("profileRaceNumberInput").value, 10);
+      const feedback = document.getElementById("profileSaveFeedback");
+
+      if (!callsign || isNaN(raceNum) || raceNum < 1 || raceNum > 99) {
+        feedback.textContent = "Enter a valid callsign and Race Number between 1 and 99.";
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      const discordMeta = currentAuthUser.user_metadata || {};
+      const payload = {
+        user_id: currentAuthUser.id,
+        discord_username: discordMeta.full_name || discordMeta.name || "discord_pilot",
+        pilot_callsign: callsign,
+        race_number: raceNum
+      };
+
+      const { data, error } = await supabaseClient
+        .from("pilots")
+        .upsert(payload, { onConflict: "user_id" })
+        .select()
+        .single();
+
+      if (error) {
+        feedback.textContent = `Could not save: ${error.message}`;
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      currentPilotProfile = data;
+      document.getElementById("discordAuthBtnText").textContent =
+        `#${String(data.race_number).padStart(2, "0")} ${data.pilot_callsign}`;
+      closePilotProfileModal();
+    }
+
+    async function signOutPilot() {
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      currentAuthUser = null;
+      currentPilotProfile = null;
+      document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
+      document.getElementById("airbossNavLink").classList.add("hidden");
+      closePilotProfileModal();
     }
 
     function escapeHtml(str) {

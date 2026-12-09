@@ -229,7 +229,7 @@
               </a>
             </div>
 
-            <!-- Clickable Event Cards (Route directly to events.html?event=...) -->
+            <!-- Clickable Event Cards (Route directly to event.html?id=...) -->
             <div id="sidebarEventsList" class="space-y-2.5">
               <!-- Populated by JS -->
             </div>
@@ -395,6 +395,11 @@
        ======================================================================= -->
   <script>
     const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    let supabaseClient = null;
+    let currentAuthUser = null;
+    let currentPilotProfile = null;
+    let activeFilter = "ALL";
+    let selectedEventId = "ev_kmhv_s1";
     const STALE_PILOT_SECONDS = 15;
 
     // Exact 8-Pylon KMHV Aerobatic Circuit coordinates
@@ -417,43 +422,25 @@
       }
     };
 
-    // Live & Upcoming Events shown in the right sidebar (clicking routes to events.html?event=<id>)
-    const SIDEBAR_EVENTS = [
+    // Live & Upcoming Events shown in the right sidebar (fallback if Supabase is not configured yet)
+    let sidebarEvents = [
       {
         id: "ev_kmhv_s1",
-        title: "Season 1 Opener — Mojave Cup",
-        typeLabel: "OFFICIAL SERIES",
-        typeClass: "bg-rose-500/15 border-rose-500/30 text-rose-300",
-        statusText: "● LIVE NOW",
-        statusClass: "text-emerald-400",
-        meta: "KMHV • Aerobatic Class"
+        title: "Season 1 Opener — Mojave Desert Cup",
+        event_type: "OFFICIAL",
+        status: "UPCOMING",
+        course_id: "kmhv_aero_1",
+        race_class: "Aerobatic Class",
+        start_mode: "Standing Runway Grid"
       },
       {
         id: "ev_adhoc_1",
-        title: "Mojave Pick-Up Heats",
-        typeLabel: "⚡ AD-HOC LOBBY",
-        typeClass: "bg-amber-500/15 border-amber-500/30 text-amber-300",
-        statusText: "● OPEN",
-        statusClass: "text-emerald-400",
-        meta: "KMHV • Rolling Loiter"
-      },
-      {
-        id: "ev_klru_s1",
-        title: "SkyFiesta — Las Cruces GP",
-        typeLabel: "OFFICIAL SERIES",
-        typeClass: "bg-rose-500/15 border-rose-500/30 text-rose-300",
-        statusText: "SAT, DEC 12",
-        statusClass: "text-gray-400",
-        meta: "KLRU • Experimental Sport"
-      },
-      {
-        id: "ev_comm_1",
-        title: "West Coast Wingmen Cup",
-        typeLabel: "📅 COMMUNITY",
-        typeClass: "bg-sky-500/15 border-sky-500/30 text-sky-300",
-        statusText: "SUN, DEC 13",
-        statusClass: "text-gray-400",
-        meta: "KMHV • Aerobatic Class"
+        title: "Mojave Open Practice & Pick-Up Heats",
+        event_type: "ADHOC",
+        status: "UPCOMING",
+        course_id: "kmhv_aero_1",
+        race_class: "Aerobatic Class",
+        start_mode: "Rolling Departure Loiter"
       }
     ];
 
@@ -466,38 +453,81 @@
     let activePilots = {};
     let demoMode = true;
     let demoTimer = null;
-    let supabaseClient = null;
     let realtimeChannel = null;
-    let currentAuthUser = null;
-    let currentPilotProfile = null;
 
     // -------------------------------------------------------------------------
-    // SIDEBAR EVENTS RENDERER
+    // SIDEBAR EVENTS RENDERER (DB-SYNCED + FALLBACK)
     // -------------------------------------------------------------------------
     function renderSidebarEvents() {
       const container = document.getElementById("sidebarEventsList");
       if (!container) return;
 
-      container.innerHTML = SIDEBAR_EVENTS.map(ev => `
+      container.innerHTML = sidebarEvents.map(ev => {
+        const type = ev.event_type || "ADHOC";
+        const typeLabel = type === "OFFICIAL"
+          ? "OFFICIAL SERIES"
+          : type === "COMMUNITY"
+            ? "📅 COMMUNITY"
+            : "⚡ AD-HOC LOBBY";
+        const typeClass = type === "OFFICIAL"
+          ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
+          : type === "COMMUNITY"
+            ? "bg-sky-500/15 border-sky-500/30 text-sky-300"
+            : "bg-amber-500/15 border-amber-500/30 text-amber-300";
+
+        const status = (ev.status || "UPCOMING").toUpperCase();
+        const statusText = status === "LIVE"
+          ? "● LIVE NOW"
+          : status === "COMPLETED"
+            ? "COMPLETED"
+            : "UPCOMING";
+        const statusClass = status === "LIVE"
+          ? "text-emerald-400"
+          : status === "COMPLETED"
+            ? "text-gray-500"
+            : "text-amber-300";
+
+        const icao = (ev.course_id || "kmhv_aero_1").split("_")[0].toUpperCase();
+        const meta = `${icao} • ${ev.race_class || "Aerobatic Class"}`;
+
+        return `
         <a href="event.html?id=${encodeURIComponent(ev.id)}"
            class="block rounded-xl border border-gray-800 bg-gray-950/80 p-3 hover:border-sky-500/50 hover:bg-sky-950/15 transition-all group">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${ev.typeClass}">
-              ${ev.typeLabel}
+            <span class="rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${typeClass}">
+              ${typeLabel}
             </span>
-            <span class="font-mono text-[10px] font-bold ${ev.statusClass}">
-              ${ev.statusText}
+            <span class="font-mono text-[10px] font-bold ${statusClass}">
+              ${statusText}
             </span>
           </div>
           <div class="font-display text-sm font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
             ${ev.title}
           </div>
           <div class="mt-1 flex items-center justify-between text-[11px] font-mono text-gray-400">
-            <span>${ev.meta}</span>
+            <span>${meta}</span>
             <span class="text-sky-400 font-bold group-hover:translate-x-0.5 transition-transform">Open Event &rarr;</span>
           </div>
         </a>
-      `).join("");
+      `;
+      }).join("");
+    }
+
+    async function fetchLiveEventsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("race_events")
+          .select("*")
+          .order("created_at", { ascending: true });
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          sidebarEvents = data;
+          renderSidebarEvents();
+        }
+      } catch (err) {
+        console.error("Error fetching race_events:", err);
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -836,6 +866,7 @@
         });
 
         await restoreAuthSession();
+        await fetchLiveEventsFromSupabase();
 
         const { data: coursesData } = await supabaseClient
           .from("courses")
@@ -885,6 +916,13 @@
               if (payload.new) {
                 upsertPilotTelemetry(payload.new);
               }
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "race_events" },
+            () => {
+              fetchLiveEventsFromSupabase();
             }
           )
           .subscribe();
