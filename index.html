@@ -98,7 +98,8 @@
   <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#0B0E14]/95 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
       <a href="index.html" class="flex items-center gap-3 group">
-        <div class="relative flex items-center rounded-full border-2 border-white/85 bg-[#10131A] px-3.5 py-1 shadow-lg shadow-rose-950/40">
+        <img src="logo-badge.png" alt="PylonGP" class="h-10 w-auto object-contain drop-shadow-md" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="hidden relative items-center rounded-full border-2 border-white/85 bg-[#10131A] px-3.5 py-1 shadow-lg shadow-rose-950/40">
           <svg class="h-6 w-6 mr-1.5 shrink-0" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M16 4H24L29 38H11L16 4Z" fill="#E11D48" />
             <path d="M14.5 14H25.5L26.5 21H13.5L14.5 14Z" fill="#FFFFFF" />
@@ -253,16 +254,19 @@
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="rounded-3xl border border-gray-800 bg-gradient-to-br from-[#141A26] via-[#111622] to-[#0D111A] p-6 sm:p-10 shadow-2xl">
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between border-b border-gray-800/90 pb-8">
-          <div class="max-w-2xl">
-            <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300 mb-3">
-              🏆 Sanctioned Championship
+          <div class="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl">
+            <img src="logo-emblem.png" alt="PylonGP Official Emblem" class="h-24 w-auto shrink-0 rounded-2xl bg-white/95 p-2 shadow-lg object-contain" onerror="this.style.display='none'" />
+            <div>
+              <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300 mb-3">
+                🏆 Sanctioned Championship
+              </div>
+              <h2 class="font-display text-3xl sm:text-4xl font-black italic tracking-tight text-white">
+                THE OFFICIAL <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> SERIES
+              </h2>
+              <p class="mt-3 text-sm sm:text-base text-gray-300 leading-relaxed">
+                Sanctioned multi-round championship events hosted on iconic desert and regional circuits. Every official round features pre- and post-session Balance of Performance ballast scrutineering, 10-minute qualifying, 8-aircraft heats, and the <strong class="text-white">Bronze &rarr; Silver &rarr; Gold (7+1)</strong> finals ladder.
+              </p>
             </div>
-            <h2 class="font-display text-3xl sm:text-4xl font-black italic tracking-tight text-white">
-              THE OFFICIAL <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> SERIES
-            </h2>
-            <p class="mt-3 text-sm sm:text-base text-gray-300 leading-relaxed">
-              Sanctioned multi-round championship events hosted on iconic desert and regional circuits. Every official round features pre- and post-session Balance of Performance ballast scrutineering, 10-minute qualifying, 8-aircraft heats, and the <strong class="text-white">Bronze &rarr; Silver &rarr; Gold (7+1)</strong> finals ladder.
-            </p>
           </div>
 
           <div class="flex flex-wrap gap-3 shrink-0">
@@ -310,8 +314,9 @@
        ======================================================================= -->
   <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
-      <div class="flex items-center gap-2">
-        <span class="font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
+      <div class="flex items-center gap-2.5">
+        <img src="logo-wordmark.png" alt="PylonGP" class="h-5 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="hidden font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
         <span>&bull; MSFS 2024 SimConnect &amp; Supabase Live Telemetry</span>
       </div>
       <div class="flex items-center gap-5">
@@ -395,121 +400,77 @@
        ======================================================================= -->
   <script>
     const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "sb_publishable_your_public_anon_key";
     let supabaseClient = null;
     let currentAuthUser = null;
     let currentPilotProfile = null;
-    let activeFilter = "ALL";
-    let selectedEventId = "ev_kmhv_s1";
     const STALE_PILOT_SECONDS = 15;
 
-    // Exact 8-Pylon KMHV Aerobatic Circuit coordinates
-    const FALLBACK_COURSES = {
-      kmhv_aero_1: {
-        id: "kmhv_aero_1",
-        name: "KMHV Aerobatic Circuit",
-        icao: "KMHV",
-        ceiling_ft: 3500,
-        pylons: [
-          { sequence_order: 0, label: "Pylon 0 (Start/Finish)", lat: 35.058556543, lon: -118.146907501 },
-          { sequence_order: 1, label: "Pylon 1", lat: 35.052424891, lon: -118.139462236 },
-          { sequence_order: 2, label: "Pylon 2", lat: 35.052440206, lon: -118.133880504 },
-          { sequence_order: 3, label: "Pylon 3", lat: 35.055455146, lon: -118.133062827 },
-          { sequence_order: 4, label: "Pylon 4", lat: 35.062281975, lon: -118.136067259 },
-          { sequence_order: 5, label: "Pylon 5", lat: 35.065898163, lon: -118.141286924 },
-          { sequence_order: 6, label: "Pylon 6", lat: 35.067157179, lon: -118.147082838 },
-          { sequence_order: 7, label: "Pylon 7", lat: 35.062874853, lon: -118.151995039 }
-        ]
-      }
-    };
-
-    // Live & Upcoming Events shown in the right sidebar (fallback if Supabase is not configured yet)
-    let sidebarEvents = [
-      {
-        id: "ev_kmhv_s1",
-        title: "Season 1 Opener — Mojave Desert Cup",
-        event_type: "OFFICIAL",
-        status: "UPCOMING",
-        course_id: "kmhv_aero_1",
-        race_class: "Aerobatic Class",
-        start_mode: "Standing Runway Grid"
-      },
-      {
-        id: "ev_adhoc_1",
-        title: "Mojave Open Practice & Pick-Up Heats",
-        event_type: "ADHOC",
-        status: "UPCOMING",
-        course_id: "kmhv_aero_1",
-        race_class: "Aerobatic Class",
-        start_mode: "Rolling Departure Loiter"
-      }
-    ];
-
-    let coursesMap = { ...FALLBACK_COURSES };
-    let activeCourseId = "kmhv_aero_1";
+    let coursesMap = {};
+    let activeCourseId = null;
+    let sidebarEvents = [];
     let map = null;
     let courseLayerGroup = null;
     let aircraftLayerGroup = null;
     let aircraftMarkers = {};
     let activePilots = {};
-    let demoMode = true;
+    let demoMode = false;
     let demoTimer = null;
+    let demoAngle = 0;
     let realtimeChannel = null;
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     // -------------------------------------------------------------------------
-    // SIDEBAR EVENTS RENDERER (DB-SYNCED + FALLBACK)
+    // SIDEBAR EVENTS RENDERER (LIVE FROM SUPABASE race_events)
     // -------------------------------------------------------------------------
     function renderSidebarEvents() {
       const container = document.getElementById("sidebarEventsList");
       if (!container) return;
 
+      if (!sidebarEvents.length) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-950/60 p-4 text-center text-xs text-gray-400">
+            No events found in database yet. Click <strong class="text-white">+ Host</strong> to create one.
+          </div>
+        `;
+        return;
+      }
+
       container.innerHTML = sidebarEvents.map(ev => {
-        const type = ev.event_type || "ADHOC";
-        const typeLabel = type === "OFFICIAL"
-          ? "OFFICIAL SERIES"
-          : type === "COMMUNITY"
-            ? "📅 COMMUNITY"
-            : "⚡ AD-HOC LOBBY";
-        const typeClass = type === "OFFICIAL"
-          ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
-          : type === "COMMUNITY"
-            ? "bg-sky-500/15 border-sky-500/30 text-sky-300"
-            : "bg-amber-500/15 border-amber-500/30 text-amber-300";
-
         const status = (ev.status || "UPCOMING").toUpperCase();
-        const statusText = status === "LIVE"
-          ? "● LIVE NOW"
-          : status === "COMPLETED"
-            ? "COMPLETED"
-            : "UPCOMING";
-        const statusClass = status === "LIVE"
-          ? "text-emerald-400"
-          : status === "COMPLETED"
-            ? "text-gray-500"
-            : "text-amber-300";
-
-        const icao = (ev.course_id || "kmhv_aero_1").split("_")[0].toUpperCase();
-        const meta = `${icao} • ${ev.race_class || "Aerobatic Class"}`;
+        const isLive = status === "LIVE";
+        const type = (ev.event_type || "ADHOC").toUpperCase();
+        const typeBadge = type === "OFFICIAL"
+          ? `<span class="rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">OFFICIAL</span>`
+          : type === "COMMUNITY"
+            ? `<span class="rounded bg-sky-500/20 border border-sky-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">COMMUNITY</span>`
+            : `<span class="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">AD-HOC</span>`;
 
         return `
-        <a href="event.html?id=${encodeURIComponent(ev.id)}"
-           class="block rounded-xl border border-gray-800 bg-gray-950/80 p-3 hover:border-sky-500/50 hover:bg-sky-950/15 transition-all group">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${typeClass}">
-              ${typeLabel}
-            </span>
-            <span class="font-mono text-[10px] font-bold ${statusClass}">
-              ${statusText}
-            </span>
-          </div>
-          <div class="font-display text-sm font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
-            ${ev.title}
-          </div>
-          <div class="mt-1 flex items-center justify-between text-[11px] font-mono text-gray-400">
-            <span>${meta}</span>
-            <span class="text-sky-400 font-bold group-hover:translate-x-0.5 transition-transform">Open Event &rarr;</span>
-          </div>
-        </a>
-      `;
+          <a href="event.html?id=${encodeURIComponent(ev.id)}"
+            class="block rounded-xl border ${isLive ? "border-emerald-500/40 bg-emerald-950/15" : "border-gray-800 bg-gray-950/70"} p-3 hover:border-sky-400/60 transition-all group">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              ${typeBadge}
+              <span class="font-mono text-[10px] font-bold ${isLive ? "text-emerald-400" : "text-gray-400"}">
+                ${isLive ? "&#9679; LIVE NOW" : escapeHtml(status)}
+              </span>
+            </div>
+            <div class="font-display text-sm font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
+              ${escapeHtml(ev.title || "Untitled Event")}
+            </div>
+            <div class="mt-1 font-mono text-[11px] text-gray-400">
+              ${escapeHtml(ev.race_class || "Aerobatic Class")} &bull; ${escapeHtml(ev.start_mode || "Standing Grid")}
+            </div>
+          </a>
+        `;
       }).join("");
     }
 
@@ -521,7 +482,7 @@
           .select("*")
           .order("created_at", { ascending: true });
 
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data)) {
           sidebarEvents = data;
           renderSidebarEvents();
         }
@@ -531,9 +492,10 @@
     }
 
     // -------------------------------------------------------------------------
-    // MAP & COURSE RENDERING
+    // MAP & COURSE RENDERING (LIVE FROM SUPABASE courses & course_pylons)
     // -------------------------------------------------------------------------
     function initMap() {
+      if (typeof L === "undefined") return;
       map = L.map("telemetryMap", { zoomControl: true }).setView([35.0605, -118.1415], 15);
 
       L.tileLayer(
@@ -547,110 +509,85 @@
       courseLayerGroup = L.layerGroup().addTo(map);
       aircraftLayerGroup = L.layerGroup().addTo(map);
 
-      renderCourseOnMap(activeCourseId);
+      if (activeCourseId && coursesMap[activeCourseId]) {
+        renderCourseOnMap(activeCourseId);
+      }
     }
 
     function renderCourseOnMap(courseId) {
-      const course = coursesMap[courseId];
-      if (!course || !courseLayerGroup) return;
-
+      if (!map || !courseLayerGroup) return;
       courseLayerGroup.clearLayers();
-      const pylons = [...course.pylons].sort((a, b) => a.sequence_order - b.sequence_order);
+
+      const course = coursesMap[courseId];
+      if (!course) return;
+
+      const pylons = course.pylons || [];
+      document.getElementById("courseMetaBadge").textContent =
+        `${course.icao || "COURSE"} • ${pylons.length}-Pylon Circuit • Ceiling ${course.ceiling_ft || 3500} ft`;
+
       if (pylons.length === 0) return;
 
-      const latLngs = pylons.map(p => [p.lat, p.lon]);
-      latLngs.push([pylons[0].lat, pylons[0].lon]);
+      const latLngs = pylons.map(p => [Number(p.lat), Number(p.lon)]);
+      latLngs.push([Number(pylons[0].lat), Number(pylons[0].lon)]);
 
       L.polyline(latLngs, {
         color: "#E11D48",
         weight: 3,
         opacity: 0.85,
-        dashArray: "8, 6"
+        dashArray: "7, 6"
       }).addTo(courseLayerGroup);
 
+      // Draw perpendicular Start/Finish gate line across Pylon 0
       if (pylons.length >= 2) {
-        const p0 = pylons[0];
-        const p1 = pylons[1];
-        const cosLat = Math.max(0.01, Math.cos((p0.lat * Math.PI) / 180));
-        const dx = (p1.lon - p0.lon) * cosLat;
-        const dy = p1.lat - p0.lat;
-        const len = Math.sqrt(dx * dx + dy * dy) || 1;
-        const perpX = -dy / len;
-        const perpY = dx / len;
-        const gateDeg = 0.00055;
+        const p0 = [Number(pylons[0].lat), Number(pylons[0].lon)];
+        const p1 = [Number(pylons[1].lat), Number(pylons[1].lon)];
+        const dLat = p1[0] - p0[0];
+        const dLon = p1[1] - p0[1];
+        const len = Math.hypot(dLat, dLon) || 1;
+        const perpLat = (-dLon / len) * 0.0008;
+        const perpLon = (dLat / len) * 0.0008;
 
-        const gStart = [p0.lat - perpY * gateDeg, p0.lon - (perpX * gateDeg) / cosLat];
-        const gEnd = [p0.lat + perpY * gateDeg, p0.lon + (perpX * gateDeg) / cosLat];
-
-        L.polyline([gStart, gEnd], {
-          color: "#34D399",
-          weight: 5,
-          opacity: 0.95
-        }).addTo(courseLayerGroup);
+        L.polyline(
+          [
+            [p0[0] - perpLat, p0[1] - perpLon],
+            [p0[0] + perpLat, p0[1] + perpLon]
+          ],
+          { color: "#34D399", weight: 4 }
+        ).addTo(courseLayerGroup);
       }
 
       pylons.forEach((p, idx) => {
-        const isStartFinish = idx === 0;
-        const marker = L.circleMarker([p.lat, p.lon], {
-          radius: isStartFinish ? 8 : 6,
+        const marker = L.circleMarker([Number(p.lat), Number(p.lon)], {
+          radius: idx === 0 ? 8 : 6,
           color: "#FFFFFF",
           weight: 2,
-          fillColor: isStartFinish ? "#E11D48" : "#BE123C",
+          fillColor: idx === 0 ? "#10B981" : "#E11D48",
           fillOpacity: 1
         }).addTo(courseLayerGroup);
 
         marker.bindTooltip(p.label || `Pylon ${p.sequence_order}`, {
-          permanent: true,
           direction: "top",
-          offset: [0, -8],
           className: "pylon-tooltip"
         });
       });
 
-      const miles = computeCourseMiles(pylons);
-      document.getElementById("courseMetaBadge").textContent =
-        `${course.icao} • ${pylons.length}-Pylon Circuit (${miles.toFixed(2)} mi)`;
-
       centerMapOnCourse();
     }
 
-    function centerMapOnCourse() {
-      const course = coursesMap[activeCourseId];
-      if (!course || !course.pylons.length || !map) return;
-      const bounds = L.latLngBounds(course.pylons.map(p => [p.lat, p.lon]));
-      map.fitBounds(bounds.pad(0.28));
-    }
-
     function switchCourse(courseId) {
+      if (!courseId || !coursesMap[courseId]) return;
       activeCourseId = courseId;
       renderCourseOnMap(courseId);
     }
 
-    function computeCourseMiles(pylons) {
-      if (pylons.length < 2) return 0;
-      let feet = 0;
-      for (let i = 0; i < pylons.length; i++) {
-        const a = pylons[i];
-        const b = pylons[(i + 1) % pylons.length];
-        feet += haversineFeet(a.lat, a.lon, b.lat, b.lon);
-      }
-      return feet / 5280;
+    function centerMapOnCourse() {
+      if (!map || !activeCourseId || !coursesMap[activeCourseId]) return;
+      const pylons = coursesMap[activeCourseId].pylons || [];
+      if (!pylons.length) return;
+      const bounds = L.latLngBounds(pylons.map(p => [Number(p.lat), Number(p.lon)]));
+      map.fitBounds(bounds.pad(0.25));
     }
 
-    function haversineFeet(lat1, lon1, lat2, lon2) {
-      const R = 20902231;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const h =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
-    }
-
-    // -------------------------------------------------------------------------
-    // AIRCRAFT MARKERS & LIVE TELEMETRY UPDATES
-    // -------------------------------------------------------------------------
     function buildAircraftDivIcon(headingDeg, isOverCeiling) {
       const color = isOverCeiling ? "#F59E0B" : "#38BDF8";
       return L.divIcon({
@@ -660,7 +597,7 @@
         html: `
           <div style="transform: rotate(${headingDeg}deg); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="${color}" stroke="#0B0E14" stroke-width="1.5">
-              <path d="M12 2L14.5 9.5L22 12L14.5 14L14.5 19.5L17 21.5L12 20.5L7 21.5L9.5 19.5L9.5 14L2 12L9.5 9.5L12 2Z" />
+              <path d="M12 2L15 10L22 13L22 15L15 13.5L15 19L18 21L18 22.5L12 21L6 22.5L6 21L9 19L9 13.5L2 15L2 13L9 10L12 2Z" />
             </svg>
           </div>
         `
@@ -668,6 +605,7 @@
     }
 
     function upsertPilotTelemetry(row) {
+      if (!map || !aircraftLayerGroup) return;
       const pilotKey = (row.pilot_name || "unknown").toLowerCase();
       activePilots[pilotKey] = {
         ...row,
@@ -675,16 +613,20 @@
         receivedAtMs: Date.now()
       };
 
-      const course = coursesMap[activeCourseId] || FALLBACK_COURSES.kmhv_aero_1;
+      const course = coursesMap[activeCourseId] || { ceiling_ft: 3500 };
       const isOverCeiling = Number(row.alt) > Number(course.ceiling_ft || 3500);
       const icon = buildAircraftDivIcon(Number(row.heading || 0), isOverCeiling);
+      const latLng = [Number(row.lat), Number(row.lon)];
+      const tooltipHtml = `${escapeHtml(pilotKey)} &bull; ${Math.round(Number(row.alt || 0))} ft`;
 
       if (aircraftMarkers[pilotKey]) {
-        aircraftMarkers[pilotKey].setLatLng([row.lat, row.lon]);
+        aircraftMarkers[pilotKey].setLatLng(latLng);
         aircraftMarkers[pilotKey].setIcon(icon);
+        aircraftMarkers[pilotKey].setTooltipContent(tooltipHtml);
       } else {
-        const marker = L.marker([row.lat, row.lon], { icon }).addTo(aircraftLayerGroup);
-        marker.bindTooltip(`${pilotKey} (${Math.round(row.alt)} ft)`, {
+        const marker = L.marker(latLng, { icon }).addTo(aircraftLayerGroup);
+        marker.bindTooltip(tooltipHtml, {
+          permanent: true,
           direction: "right",
           offset: [10, 0],
           className: "pylon-tooltip"
@@ -692,134 +634,93 @@
         aircraftMarkers[pilotKey] = marker;
       }
 
-      aircraftMarkers[pilotKey].setTooltipContent(
-        `${pilotKey} • ${Math.round(row.alt)} ft • ${Math.round(row.heading)}°`
-      );
-
       document.getElementById("lastPacketTime").textContent =
-        `Last Packet: ${new Date().toLocaleTimeString()}`;
-
-      updateActivePilotCounter();
+        `Last packet: ${new Date().toLocaleTimeString()}`;
+      updateActivePilotCount();
     }
 
     function pruneStalePilots() {
       const now = Date.now();
       Object.keys(activePilots).forEach(key => {
-        const p = activePilots[key];
-        const packetTime = p.updated_at ? new Date(p.updated_at).getTime() : p.receivedAtMs;
-        if (now - packetTime > STALE_PILOT_SECONDS * 1000) {
-          delete activePilots[key];
-          if (aircraftMarkers[key]) {
+        if ((now - activePilots[key].receivedAtMs) / 1000 > STALE_PILOT_SECONDS) {
+          if (aircraftMarkers[key] && aircraftLayerGroup) {
             aircraftLayerGroup.removeLayer(aircraftMarkers[key]);
-            delete aircraftMarkers[key];
           }
+          delete aircraftMarkers[key];
+          delete activePilots[key];
         }
       });
-      updateActivePilotCounter();
+      updateActivePilotCount();
     }
 
-    function updateActivePilotCounter() {
+    function updateActivePilotCount() {
       const count = Object.keys(activePilots).length;
-      document.getElementById("activePilotCount").textContent =
-        `${count} ${count === 1 ? "Pilot" : "Pilots"} on Map`;
+      const el = document.getElementById("activePilotCount");
+      if (el) {
+        el.textContent = `${count} ${count === 1 ? "Pilot" : "Pilots"} on Map`;
+      }
     }
 
     // -------------------------------------------------------------------------
-    // DEMO SIMULATION MODE
+    // DEMO SIMULATION TOGGLE
     // -------------------------------------------------------------------------
-    const demoRacers = [
-      { name: "sryth", aircraft: "Extra 330LT", progress: 0.12, speed: 0.0085, alt: 2980 },
-      { name: "viper_02", aircraft: "Extra 330LT", progress: 0.44, speed: 0.0082, alt: 3040 },
-      { name: "mojave_ace", aircraft: "Cap 10C", progress: 0.78, speed: 0.0079, alt: 2945 }
-    ];
-
-    function startDemoSimulation() {
-      stopDemoSimulation();
-      demoTimer = setInterval(() => {
-        if (!demoMode) return;
-        const course = coursesMap[activeCourseId] || FALLBACK_COURSES.kmhv_aero_1;
-        const pylons = [...course.pylons].sort((a, b) => a.sequence_order - b.sequence_order);
-        if (pylons.length < 2) return;
-
-        demoRacers.forEach(r => {
-          r.progress = (r.progress + r.speed) % 1;
-          const totalSegs = pylons.length;
-          const scaled = r.progress * totalSegs;
-          const idx = Math.floor(scaled);
-          const frac = scaled - idx;
-          const a = pylons[idx % totalSegs];
-          const b = pylons[(idx + 1) % totalSegs];
-
-          const lat = a.lat + (b.lat - a.lat) * frac;
-          const lon = a.lon + (b.lon - a.lon) * frac;
-          const heading = (Math.atan2(b.lon - a.lon, b.lat - a.lat) * 180) / Math.PI;
-
-          upsertPilotTelemetry({
-            pilot_name: r.name,
-            aircraft_title: r.aircraft,
-            lat,
-            lon,
-            alt: r.alt + Math.sin(r.progress * Math.PI * 4) * 35,
-            heading: (heading + 360) % 360,
-            updated_at: new Date().toISOString()
-          });
-        });
-      }, 250);
-    }
-
-    function stopDemoSimulation() {
-      if (demoTimer) {
-        clearInterval(demoTimer);
-        demoTimer = null;
+    function updateModeBadges() {
+      const statusBadge = document.getElementById("connectionStatusBadge");
+      const demoBtn = document.getElementById("toggleDemoBtn");
+      if (demoBtn) {
+        demoBtn.textContent = `Demo Simulation: ${demoMode ? "ON" : "OFF"}`;
+      }
+      if (statusBadge && demoMode) {
+        statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
+        statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400 live-dot"></span> Demo Simulation Mode`;
       }
     }
 
     function toggleDemoMode() {
       demoMode = !demoMode;
-      Object.keys(activePilots).forEach(k => {
-        delete activePilots[k];
-        if (aircraftMarkers[k]) {
-          aircraftLayerGroup.removeLayer(aircraftMarkers[k]);
-          delete aircraftMarkers[k];
-        }
-      });
-      updateActivePilotCounter();
       updateModeBadges();
       if (demoMode) {
-        startDemoSimulation();
+        demoTimer = setInterval(() => {
+          demoAngle = (demoAngle + 0.08) % (Math.PI * 2);
+          const lat = 35.0600 + Math.sin(demoAngle) * 0.0065;
+          const lon = -118.1425 + Math.cos(demoAngle) * 0.0085;
+          const heading = ((Math.atan2(Math.cos(demoAngle), -Math.sin(demoAngle)) * 180) / Math.PI + 360) % 360;
+          upsertPilotTelemetry({
+            pilot_name: "demo_racer",
+            aircraft_title: "Extra 330LT",
+            lat,
+            lon,
+            alt: 2950,
+            heading
+          });
+        }, 250);
       } else {
-        stopDemoSimulation();
-      }
-    }
-
-    function updateModeBadges() {
-      const badge = document.getElementById("connectionStatusBadge");
-      const btn = document.getElementById("toggleDemoBtn");
-      if (demoMode) {
-        badge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
-        badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-amber-400 live-dot"></span> Demo Simulation Mode';
-        btn.textContent = "Demo Simulation: ON";
-      } else {
-        badge.className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300";
-        badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-emerald-400 live-dot"></span> Live Supabase Stream';
-        btn.textContent = "Demo Simulation: OFF";
+        if (demoTimer) clearInterval(demoTimer);
+        demoTimer = null;
+        if (aircraftMarkers["demo_racer"] && aircraftLayerGroup) {
+          aircraftLayerGroup.removeLayer(aircraftMarkers["demo_racer"]);
+        }
+        delete aircraftMarkers["demo_racer"];
+        delete activePilots["demo_racer"];
+        updateActivePilotCount();
+        connectLiveSupabase();
       }
     }
 
     // -------------------------------------------------------------------------
-    // SUPABASE LIVE CONNECTION & DISCORD AUTH
+    // SUPABASE CONFIG, REALTIME STREAM & DISCORD AUTH
     // -------------------------------------------------------------------------
     function getStoredSupabaseConfig() {
       return {
         url: localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL,
-        key: localStorage.getItem("pylongp_supabase_key") || ""
+        key: localStorage.getItem("pylongp_supabase_key") || DEFAULT_SUPABASE_KEY
       };
     }
 
     function openConfigModal() {
       const cfg = getStoredSupabaseConfig();
       document.getElementById("supabaseUrlInput").value = cfg.url;
-      document.getElementById("supabaseKeyInput").value = cfg.key;
+      document.getElementById("supabaseKeyInput").value = cfg.key === DEFAULT_SUPABASE_KEY ? "" : cfg.key;
       const modal = document.getElementById("configModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -831,48 +732,64 @@
       modal.classList.remove("flex");
     }
 
-    async function saveSupabaseConfig() {
+    function saveSupabaseConfig() {
       const url = document.getElementById("supabaseUrlInput").value.trim() || DEFAULT_SUPABASE_URL;
       const key = document.getElementById("supabaseKeyInput").value.trim();
       localStorage.setItem("pylongp_supabase_url", url);
-      localStorage.setItem("pylongp_supabase_key", key);
-      closeConfigModal();
-
       if (key) {
-        demoMode = false;
-        stopDemoSimulation();
-        updateModeBadges();
-        await connectLiveSupabase();
+        localStorage.setItem("pylongp_supabase_key", key);
       }
+      closeConfigModal();
+      connectLiveSupabase();
     }
 
     async function connectLiveSupabase() {
+      const statusBadge = document.getElementById("connectionStatusBadge");
       const { url, key } = getStoredSupabaseConfig();
-      if (!url || !key) return;
+
+      if (!key || key === DEFAULT_SUPABASE_KEY) {
+        if (statusBadge && !demoMode) {
+          statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
+          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> Set Supabase Key in API Config`;
+        }
+        return;
+      }
 
       try {
         supabaseClient = window.supabase.createClient(url, key);
 
-        // Listen for OAuth return / session changes so Discord sign-in updates the UI immediately
-        supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-          if (session?.user) {
-            await applyAuthenticatedSession(session.user);
+        // Check Discord OAuth session & Pilot Profile
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        currentAuthUser = session?.user || null;
+        if (currentAuthUser) {
+          const { data: pilot } = await supabaseClient
+            .from("pilots")
+            .select("pilot_callsign, race_number, is_race_official")
+            .eq("user_id", currentAuthUser.id)
+            .maybeSingle();
+
+          currentPilotProfile = pilot || null;
+          if (pilot?.pilot_callsign) {
+            const num = String(pilot.race_number ?? "").padStart(2, "0");
+            document.getElementById("discordAuthBtnText").textContent = `#${num} ${pilot.pilot_callsign}`;
           } else {
-            currentAuthUser = null;
-            currentPilotProfile = null;
-            document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
-            document.getElementById("airbossNavLink").classList.add("hidden");
+            document.getElementById("discordAuthBtnText").textContent = "Set Callsign";
           }
-        });
 
-        await restoreAuthSession();
-        await fetchLiveEventsFromSupabase();
+          if (pilot?.is_race_official) {
+            const airbossLink = document.getElementById("airbossNavLink");
+            airbossLink.classList.remove("hidden");
+            airbossLink.classList.add("inline-flex");
+          }
+        }
 
+        // Load courses and pylons
         const { data: coursesData } = await supabaseClient
           .from("courses")
           .select("*")
           .order("name", { ascending: true });
 
+        const selector = document.getElementById("courseSelector");
         if (coursesData && coursesData.length > 0) {
           const { data: pylonsData } = await supabaseClient
             .from("course_pylons")
@@ -888,27 +805,32 @@
           });
           coursesMap = nextCourses;
 
-          const selector = document.getElementById("courseSelector");
           selector.innerHTML = coursesData
-            .map(c => `<option value="${c.id}">${c.icao} — ${c.name}</option>`)
+            .map(c => `<option value="${c.id}">${escapeHtml(c.icao)} — ${escapeHtml(c.name)}</option>`)
             .join("");
 
           activeCourseId = coursesData[0].id;
           renderCourseOnMap(activeCourseId);
+        } else {
+          selector.innerHTML = `<option value="">No courses in DB</option>`;
+          document.getElementById("courseMetaBadge").textContent = "No courses loaded from DB";
         }
 
+        // Load events for sidebar
+        await fetchLiveEventsFromSupabase();
+
+        // Load initial live telemetry rows
         const { data: liveRows } = await supabaseClient.from("live_telemetry").select("*");
-        if (liveRows) {
+        if (Array.isArray(liveRows)) {
           liveRows.forEach(r => upsertPilotTelemetry(r));
-          pruneStalePilots();
         }
 
+        // Subscribe to Supabase Realtime updates on live_telemetry
         if (realtimeChannel) {
-          supabaseClient.removeChannel(realtimeChannel);
+          await supabaseClient.removeChannel(realtimeChannel);
         }
-
         realtimeChannel = supabaseClient
-          .channel("pylongp-live-telemetry")
+          .channel("live_telemetry_stream")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "live_telemetry" },
@@ -918,128 +840,85 @@
               }
             }
           )
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "race_events" },
-            () => {
-              fetchLiveEventsFromSupabase();
-            }
-          )
           .subscribe();
+
+        if (statusBadge && !demoMode) {
+          statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300";
+          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 live-dot"></span> Live Supabase Telemetry Connected`;
+        }
       } catch (err) {
         console.error("Supabase connection error:", err);
-      }
-    }
-
-    async function handleDiscordAuthClick() {
-      if (!supabaseClient) {
-        openConfigModal();
-        return;
-      }
-
-      if (currentAuthUser) {
-        openPilotProfileModal();
-        return;
-      }
-
-      // Redirect back to the exact current page URL so GitHub Pages subpath (/pylongp/) is preserved
-      const redirectTo = window.location.origin + window.location.pathname;
-      await supabaseClient.auth.signInWithOAuth({
-        provider: "discord",
-        options: { redirectTo }
-      });
-    }
-
-    async function applyAuthenticatedSession(user) {
-      currentAuthUser = user;
-      const { data: profile } = await supabaseClient
-        .from("pilots")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (profile) {
-        currentPilotProfile = profile;
-        const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
-        document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
-
-        if (profile.is_race_official) {
-          const airbossLink = document.getElementById("airbossNavLink");
-          airbossLink.classList.remove("hidden");
-          airbossLink.classList.add("inline-flex");
+        if (statusBadge && !demoMode) {
+          statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-300";
+          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400"></span> Connection Error — Check API Config`;
         }
-      } else {
-        document.getElementById("discordAuthBtnText").textContent = "Setup Pilot Profile";
-        openPilotProfileModal();
       }
-    }
-
-    async function restoreAuthSession() {
-      if (!supabaseClient) return;
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session?.user) return;
-      await applyAuthenticatedSession(session.user);
     }
 
     function openPilotProfileModal() {
-      if (!currentAuthUser) return;
-      const discordMeta = currentAuthUser.user_metadata || {};
-      const discordHandle = discordMeta.full_name || discordMeta.name || currentAuthUser.email || "Discord Pilot";
-      document.getElementById("pilotProfileDiscordInfo").textContent = `Connected as ${discordHandle}`;
-
-      document.getElementById("profileCallsignInput").value =
-        currentPilotProfile?.pilot_callsign || (discordMeta.name || "").toLowerCase().replace(/\s+/g, "_");
-      document.getElementById("profileRaceNumberInput").value =
-        currentPilotProfile?.race_number || "";
-      document.getElementById("profileSaveFeedback").classList.add("hidden");
-
       const modal = document.getElementById("pilotProfileModal");
+      if (!modal) return;
+      document.getElementById("pilotProfileDiscordInfo").textContent = currentAuthUser
+        ? `Signed in as ${currentAuthUser.user_metadata?.full_name || currentAuthUser.email || "Discord Pilot"}`
+        : "Connected via Discord";
+      document.getElementById("profileCallsignInput").value = currentPilotProfile?.pilot_callsign || "";
+      document.getElementById("profileRaceNumberInput").value = currentPilotProfile?.race_number ?? "";
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
 
     function closePilotProfileModal() {
       const modal = document.getElementById("pilotProfileModal");
+      if (!modal) return;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
     async function savePilotProfile() {
-      if (!supabaseClient || !currentAuthUser) return;
-      const callsign = document.getElementById("profileCallsignInput").value.trim().toLowerCase();
-      const raceNum = parseInt(document.getElementById("profileRaceNumberInput").value, 10);
       const feedback = document.getElementById("profileSaveFeedback");
+      const callsign = document.getElementById("profileCallsignInput")?.value.trim() || "";
+      const raceNumRaw = parseInt(document.getElementById("profileRaceNumberInput")?.value || "", 10);
 
-      if (!callsign || isNaN(raceNum) || raceNum < 1 || raceNum > 99) {
-        feedback.textContent = "Enter a valid callsign and Race Number between 1 and 99.";
+      if (!supabaseClient || !currentAuthUser) {
+        feedback.textContent = "Sign in with Discord first before saving your pilot profile.";
         feedback.classList.remove("hidden");
         return;
       }
 
-      const discordMeta = currentAuthUser.user_metadata || {};
-      const payload = {
-        user_id: currentAuthUser.id,
-        discord_username: discordMeta.full_name || discordMeta.name || "discord_pilot",
-        pilot_callsign: callsign,
-        race_number: raceNum
-      };
-
-      const { data, error } = await supabaseClient
-        .from("pilots")
-        .upsert(payload, { onConflict: "user_id" })
-        .select()
-        .single();
-
-      if (error) {
-        feedback.textContent = `Could not save: ${error.message}`;
+      if (!callsign || Number.isNaN(raceNumRaw) || raceNumRaw < 1 || raceNumRaw > 99) {
+        feedback.textContent = "Enter a valid pilot callsign and race number between 1 and 99.";
         feedback.classList.remove("hidden");
         return;
       }
 
-      currentPilotProfile = data;
-      document.getElementById("discordAuthBtnText").textContent =
-        `#${String(data.race_number).padStart(2, "0")} ${data.pilot_callsign}`;
-      closePilotProfileModal();
+      try {
+        const { error } = await supabaseClient
+          .from("pilots")
+          .upsert({
+            user_id: currentAuthUser.id,
+            discord_username: currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || callsign,
+            pilot_callsign: callsign,
+            race_number: raceNumRaw
+          }, { onConflict: "user_id" });
+
+        if (error) {
+          feedback.textContent = error.message;
+          feedback.classList.remove("hidden");
+          return;
+        }
+
+        currentPilotProfile = {
+          ...(currentPilotProfile || {}),
+          pilot_callsign: callsign,
+          race_number: raceNumRaw
+        };
+        document.getElementById("discordAuthBtnText").textContent = `#${String(raceNumRaw).padStart(2, "0")} ${callsign}`;
+        feedback.classList.add("hidden");
+        closePilotProfileModal();
+      } catch (err) {
+        feedback.textContent = err.message || "Failed to save profile.";
+        feedback.classList.remove("hidden");
+      }
     }
 
     async function signOutPilot() {
@@ -1049,24 +928,36 @@
       currentAuthUser = null;
       currentPilotProfile = null;
       document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
-      document.getElementById("airbossNavLink").classList.add("hidden");
+      document.getElementById("airbossNavLink")?.classList.add("hidden");
       closePilotProfileModal();
     }
 
-    // Boot Application
+    async function handleDiscordAuthClick() {
+      if (!supabaseClient) {
+        openConfigModal();
+        return;
+      }
+      if (currentAuthUser) {
+        openPilotProfileModal();
+        return;
+      }
+      await supabaseClient.auth.signInWithOAuth({
+        provider: "discord",
+        options: {
+          redirectTo: window.location.href
+        }
+      });
+    }
+
+    // Boot Application (Always connects to Supabase DB first; Demo mode is manual only)
     window.addEventListener("DOMContentLoaded", () => {
       renderSidebarEvents();
       initMap();
       setInterval(pruneStalePilots, 3000);
 
-      const { key } = getStoredSupabaseConfig();
-      if (key) {
-        demoMode = false;
-        updateModeBadges();
-        connectLiveSupabase();
-      } else {
-        startDemoSimulation();
-      }
+      demoMode = false;
+      updateModeBadges();
+      connectLiveSupabase();
     });
   </script>
 </body>
