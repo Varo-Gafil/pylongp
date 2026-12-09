@@ -164,12 +164,18 @@
               <option value="LIVE">Status: LIVE NOW</option>
               <option value="COMPLETED">Status: COMPLETED</option>
             </select>
+            <button id="saveStatusBtn" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-emerald-500 transition-all">
+              Save Status
+            </button>
             <button id="openEditEventModalBtn" class="rounded-xl border border-gray-600 bg-gray-900 px-4 py-2.5 text-xs font-bold text-white hover:border-gray-400 transition-all">
               &#9998; Edit Event Settings
             </button>
             <a id="panelAirbossBtn" href="airboss.html" class="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black uppercase text-gray-950 shadow-lg hover:bg-amber-400 transition-all">
               &#127903;&#65039; Race Control (Airboss) &rarr;
             </a>
+          </div>
+          <div id="statusSaveToast" class="mt-2 hidden font-mono text-xs font-bold text-emerald-400">
+            &#10003; Event status saved and synced across cards.
           </div>
         </div>
       </div>
@@ -449,8 +455,16 @@
         customEvents = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
       } catch (_e) {}
 
+      let statusOverrides = {};
+      try {
+        statusOverrides = JSON.parse(localStorage.getItem("pylongp_event_overrides") || "{}");
+      } catch (_e) {}
+
       const customMatch = customEvents.find(e => e.id === id);
-      activeEvent = customMatch || SEED_EVENTS[id] || SEED_EVENTS.ev_kmhv_s1;
+      const baseEvent = customMatch || SEED_EVENTS[id] || SEED_EVENTS.ev_kmhv_s1;
+      activeEvent = statusOverrides[baseEvent.id]
+        ? { ...baseEvent, ...statusOverrides[baseEvent.id] }
+        : { ...baseEvent };
     }
 
     function getEventTypeBadge(type) {
@@ -602,6 +616,18 @@
 
     function persistCustomEventIfNeeded() {
       try {
+        // Persist overrides for ANY event (including seeded official/community events)
+        const overrides = JSON.parse(localStorage.getItem("pylongp_event_overrides") || "{}");
+        overrides[activeEvent.id] = {
+          title: activeEvent.title,
+          status: activeEvent.status,
+          scheduleLabel: activeEvent.scheduleLabel,
+          raceClass: activeEvent.raceClass,
+          startMode: activeEvent.startMode,
+          roster: activeEvent.roster
+        };
+        localStorage.setItem("pylongp_event_overrides", JSON.stringify(overrides));
+
         const list = JSON.parse(localStorage.getItem("pylongp_custom_events") || "[]");
         const idx = list.findIndex(e => e.id === activeEvent.id);
         if (idx >= 0) {
@@ -611,31 +637,47 @@
       } catch (_e) {}
     }
 
-    async function initAuth() {
-      const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem("pylongp_supabase_key") || "";
-      if (!key) return;
+    async function saveEventStatusUpdate() {
+      const selectEl = document.getElementById("ownerStatusSelect");
+      const toastEl = document.getElementById("statusSaveToast");
+      const btnEl = document.getElementById("saveStatusBtn");
+      if (!selectEl || !activeEvent) return;
 
-      try {
-        supabaseClient = window.supabase.createClient(url, key);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (!session?.user) return;
+      const nextStatus = selectEl.value;
+      activeEvent.status = nextStatus;
+      if (nextStatus === "LIVE") {
+        activeEvent.scheduleLabel = "LIVE NOW";
+      } else if (nextStatus === "COMPLETED") {
+        activeEvent.scheduleLabel = "COMPLETED";
+      } else if (nextStatus === "UPCOMING" && (activeEvent.scheduleLabel === "LIVE NOW" || activeEvent.scheduleLabel === "COMPLETED")) {
+        activeEvent.scheduleLabel = "UPCOMING";
+      }
 
-        currentAuthUser = session.user;
-        const { data: profile } = await supabaseClient
-          .from("pilots")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
+      persistCustomEventIfNeeded();
 
-        if (profile) {
-          currentPilotProfile = profile;
-          const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
-          document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
-          renderEventPage();
-        }
-      } catch (err) {
-        console.error("Auth check failed:", err);
+      // Sync to Supabase race_events table if configured and signed in
+      if (supabaseClient && currentAuthUser) {
+        try {
+          await supabaseClient
+            .from("race_events")
+            .update({ status: activeEvent.status })
+            .eq("id", activeEvent.id);
+        } catch (_err) {}
+      }
+
+      renderEventPage();
+
+      if (btnEl) {
+        btnEl.textContent = "✓ Saved";
+        setTimeout(() => {
+          btnEl.textContent = "Save Status";
+        }, 1800);
+      }
+      if (toastEl) {
+        toastEl.classList.remove("hidden");
+        setTimeout(() => {
+          toastEl.classList.add("hidden");
+        }, 2600);
       }
     }
 
@@ -659,7 +701,7 @@
         if (activeEvent.status === "COMPLETED") activeEvent.scheduleLabel = "COMPLETED";
         persistCustomEventIfNeeded();
         renderEventPage();
-      });
+      document.getElementById("saveStatusBtn")?.addEventListener("click", saveEventStatusUpdate);
 
       document.getElementById("openEditEventModalBtn")?.addEventListener("click", () => {
         document.getElementById("editTitleInput").value = activeEvent.title;
