@@ -701,6 +701,8 @@
         if (activeEvent.status === "COMPLETED") activeEvent.scheduleLabel = "COMPLETED";
         persistCustomEventIfNeeded();
         renderEventPage();
+      });
+
       document.getElementById("saveStatusBtn")?.addEventListener("click", saveEventStatusUpdate);
 
       document.getElementById("openEditEventModalBtn")?.addEventListener("click", () => {
@@ -742,6 +744,34 @@
         persistCustomEventIfNeeded();
         renderEventPage();
       });
+    }
+
+    async function initAuth() {
+      const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
+      const key = localStorage.getItem("pylongp_supabase_key") || "";
+      if (!key) return;
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (!session?.user) return;
+
+        currentAuthUser = session.user;
+        const { data: profile } = await supabaseClient
+          .from("pilots")
+          .select("*")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+
+        if (profile) {
+          currentPilotProfile = profile;
+          const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
+          document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
+          renderEventPage();
+        }
+      } catch (err) {
+        console.error("Event page auth check failed:", err);
+      }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
