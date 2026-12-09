@@ -628,16 +628,6 @@
       closeCreateEventModal();
       window.location.href = `event.html?id=${encodeURIComponent(newEvent.id)}`;
     }
-        ]
-      };
-
-      eventsList.unshift(newEvent);
-      selectedEventId = newEvent.id;
-      document.getElementById("newEvTitle").value = "";
-      closeCreateEventModal();
-      renderEventsDirectory();
-      renderSelectedEventDetail();
-    }
 
     // -------------------------------------------------------------------------
     // DISCORD AUTH SESSION CHECK
