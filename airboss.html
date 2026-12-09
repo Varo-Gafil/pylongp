@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PylonGP Airboss | Race Control Console</title>
+
+  <!-- Google Fonts: Exo 2, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['"Exo 2"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            gp: {
+              red: '#E11D48',
+              redHover: '#BE123C',
+              carbon: '#080B10',
+              panel: '#111622',
+              accent: '#38BDF8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      background-color: #080B10;
+      touch-action: manipulation;
+    }
+    /* Tablet & VR Kneeboard large touch target helper */
+    .touch-btn {
+      min-height: 48px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Compact Kneeboard mode trims outer margins & stacks efficiently for narrow EFB panels */
+    body.kneeboard-mode .kb-hide {
+      display: none !important;
+    }
+    body.kneeboard-mode .kb-compact-pad {
+      padding: 0.65rem !important;
+    }
+  </style>
+</head>
+<body class="text-gray-100 antialiased selection:bg-gp-red selection:text-white">
+
+  <!-- TOP RACE CONTROL BAR (Tablet & Kneeboard Friendly) -->
+  <header class="sticky top-0 z-40 border-b border-gray-800 bg-[#0B0E14]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="touch-btn inline-flex items-center gap-1.5 rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300 hover:text-white">
+          &larr; <span class="kb-hide">Public Hub</span>
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-lg sm:text-xl font-black italic tracking-tight text-white">
+              P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span> <span class="text-amber-400">AIRBOSS</span>
+            </span>
+            <span id="accessRoleBadge" class="rounded-md bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+              VERIFYING ACCESS...
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 font-mono kb-hide">123.45 MHz VHF • "RACE ##" STANDARDIZED CALLOUTS</p>
+        </div>
+      </div>
+
+      <!-- Tablet / Kneeboard View Controls -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleKneeboardMode()" id="kbModeBtn" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300">
+          Kneeboard View: OFF
+        </button>
+        <button onclick="resetAirbossSession()" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300 hover:text-white">
+          ↺ Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PERMISSION LOCK OVERLAY (Shown if user is not signed in as an Airboss / Race Official) -->
+  <div id="permissionGateScreen" class="mx-auto max-w-lg px-4 py-14 hidden">
+    <div class="rounded-2xl border border-rose-500/40 bg-[#111622] p-6 sm:p-8 text-center shadow-2xl">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30 text-2xl">
+        🔒
+      </div>
+      <h1 class="font-display text-2xl font-black italic uppercase text-white">Airboss Clearance Required</h1>
+      <p id="gateReasonText" class="mt-2 text-sm text-gray-300 leading-relaxed">
+        This Race Control console is restricted to authenticated officials with <code class="text-amber-300">is_race_official = true</code> in Supabase.
+      </p>
+      <div class="mt-6 flex flex-col gap-3">
+        <button onclick="signInWithDiscord()" class="touch-btn w-full rounded-xl bg-[#5865F2] px-4 py-3 text-sm font-bold text-white hover:bg-[#4752C4]">
+          Sign In with Discord
+        </button>
+        <button onclick="unlockPreviewMode()" class="touch-btn w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-bold text-amber-300 hover:bg-amber-500/20">
+          Enter Offline Preview Mode (Test Layout)
+        </button>
+        <a href="index.html" class="text-xs text-gray-400 hover:text-white mt-1">
+          Return to Public Race Hub
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN AIRBOSS CONSOLE (Unlocked for Officials or Preview Mode) -->
+  <main id="airbossConsoleMain" class="mx-auto max-w-7xl px-3 py-4 sm:px-5 sm:py-6 space-y-4 hidden">
+
+    <!-- 1. MASTER AUTOMATION & OVERRIDE BAR (Designed for quick tablet / kneeboard taps) -->
+    <section class="rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase text-amber-400">Master Race Control</span>
+          <h2 id="currentStageHeading" class="font-display text-lg sm:text-xl font-black italic uppercase text-white">
+            Stage 3: Heat 1 — Grid / Loiter Check-In
+          </h2>
+        </div>
+        <div class="flex items-center gap-2 font-mono text-xs">
+          <span id="autoStatusPill" class="rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-bold text-emerald-300">
+            AUTO: RUNNING
+          </span>
+          <span id="clearTimerPill" class="rounded-lg bg-gray-900 border border-gray-700 px-2.5 py-1 text-gray-300">
+            BUFFER: 60s
+          </span>
+        </div>
+      </div>
+
+      <!-- 4 Big Touch Override Buttons -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button id="pauseResumeBtn" onclick="toggleAutomationPause()" class="touch-btn rounded-xl bg-amber-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg hover:bg-amber-400">
+          ⏸ Pause Auto
+        </button>
+        <button onclick="forceAdvanceStage()" class="touch-btn rounded-xl bg-sky-600 px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-sky-500">
+          ⏭ Force Next Stage
+        </button>
+        <button onclick="releaseHoldingToStart()" class="touch-btn rounded-xl bg-emerald-600 px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-emerald-500">
+          🟢 Call Holding &rarr; Line
+        </button>
+        <button onclick="triggerWaveOff()" class="touch-btn rounded-xl bg-gp-red px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-gp-redHover">
+          ⚠️ Wave-Off / Hold
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. TWO-COLUMN TABLET / KNEEBOARD WORKSPACE -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+      <!-- LEFT 7 COLS: ACTIVE HEAT CHECK-IN & LINEUP CONTROLS -->
+      <section class="lg:col-span-7 rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3 mb-3">
+            <div class="flex items-center gap-2">
+              <select id="heatSelector" onchange="switchActiveHeat()" class="touch-btn rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-xs sm:text-sm font-bold text-white">
+                <option value="HEAT_1">Heat 1 (8 Max)</option>
+                <option value="HEAT_2">Heat 2 (Pre-Staging)</option>
+                <option value="BRONZE">Bronze Final</option>
+                <option value="SILVER">Silver Final (7+1)</option>
+                <option value="GOLD">Gold Final (7+1)</option>
+              </select>
+              <button onclick="toggleStartType()" id="startTypeBtn" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 font-mono text-xs font-bold text-sky-300">
+                Start: STANDING GRID
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="verifyAllCheckedIn()" class="touch-btn rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-300">
+                ✓ Verify All
+              </button>
+              <button onclick="swapTopSlots()" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300">
+                ⇅ Swap S1/S2
+              </button>
+            </div>
+          </div>
+
+          <!-- Pilot Grid / Loiter Roster (Large touch rows) -->
+          <div id="airbossPilotList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Overlapping Pre-Staging & Official Landing Bar -->
+        <div class="mt-4 rounded-xl border border-gray-800 bg-gray-950/80 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">Overlapping Flow: Next Group Holding &amp; Official Landing Gate</div>
+              <div class="text-[11px] text-gray-400">Finishing pilots must land for official time while next heat stages in holding zone.</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="emitRadioPreset('WHITE_FLAG')" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:border-sky-400">
+                🏳️ White Flag + Stage Next
+              </button>
+              <button onclick="emitRadioPreset('CHECKERED')" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-amber-300 hover:border-amber-400">
+                🏁 Checkered &rarr; Pattern
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT 5 COLS: DIRECT "RACE ##" RADIO DISPATCH & VHF LOG -->
+      <section class="lg:col-span-5 rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
+            <div>
+              <h3 class="font-display text-base sm:text-lg font-black uppercase text-white">Direct Pilot Radio ("Race ##")</h3>
+              <p class="text-[11px] text-gray-400">Tap a pilot number &amp; command to transmit</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
+              <input id="voicePreviewToggle" type="checkbox" checked class="h-4 w-4 rounded accent-sky-500" />
+              VHF Audio
+            </label>
+          </div>
+
+          <!-- Target Race Number Selector -->
+          <div class="mb-3">
+            <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">Target Aircraft</label>
+            <div id="raceNumberPad" class="flex flex-wrap gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- One-Tap Direct Pilot Radio Commands -->
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <button onclick="sendDirectOrder('HOLDING')" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2.5 text-left text-xs font-bold text-sky-200 hover:bg-sky-500/20">
+              🛫 Move to Holding Area
+            </button>
+            <button onclick="sendDirectOrder('TAKE_SLOT')" class="touch-btn rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-left text-xs font-bold text-emerald-200 hover:bg-emerald-500/20">
+              🟢 Cleared to Start Line
+            </button>
+            <button onclick="sendDirectOrder('LAND_PATTERN')" class="touch-btn rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-left text-xs font-bold text-amber-200 hover:bg-amber-500/20">
+              🛬 Climb Pattern &amp; Land
+            </button>
+            <button onclick="sendDirectOrder('BALLAST')" class="touch-btn rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-left text-xs font-bold text-rose-200 hover:bg-rose-500/20">
+              ⚖️ Check Added Ballast
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Radio Transmission Log -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono text-[11px] font-bold uppercase text-gray-400">VHF Transmission Log</span>
+            <span class="font-mono text-[10px] text-emerald-400">LIVE SYNC</span>
+          </div>
+          <div id="vhfLogContainer" class="h-44 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 p-3 font-mono text-xs space-y-2">
+            <div class="text-emerald-400">[AIRBOSS] Frequency active. Addressing aircraft by "Race ##" only.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE & PERMISSION GATE CONFIGURATION
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    let supabaseClient = null;
+    let isOfficialVerified = false;
+    let isPreviewMode = false;
+
+    // Airboss State
+    const STAGES = [
+      "Stage 1: Pre-Session Ballast Check",
+      "Stage 2: 10-Minute Qualifying",
+      "Stage 3: Heat 1 — Grid / Loiter Check-In",
+      "Stage 4: Heat 1 Active + Heat 2 Pre-Staging",
+      "Stage 5: Bronze Final (Seeds #15+)",
+      "Stage 6: Silver Final (7 + Bronze #1)",
+      "Stage 7: Gold Final (7 + Silver #1)"
+    ];
+    let stageIndex = 2;
+    let isPaused = false;
+    let startType = "STANDING GRID"; // or "ROLLING LOITER"
+    let activeHeatKey = "HEAT_1";
+    let selectedRaceNum = 7;
+
+    let heatsData = {
+      HEAT_1: [
+        { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
+        { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
+        { slot: 3, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballastOk: true, checkedIn: false },
+        { slot: 4, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballastOk: true, checkedIn: false }
+      ],
+      HEAT_2: [
+        { slot: 1, raceNum: 8, callsign: "sidewinder", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
+        { slot: 2, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballastOk: true, checkedIn: false },
+        { slot: 3, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballastOk: false, checkedIn: false }
+      ],
+      BRONZE: [
+        { slot: 1, raceNum: 31, callsign: "desert_fox", aircraft: "Zivko Edge 540", ballastOk: true, checkedIn: true },
+        { slot: 2, raceNum: 44, callsign: "sunburst", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true }
+      ],
+      SILVER: [
+        { slot: 1, raceNum: 19, callsign: "mesa_runner", aircraft: "Cap 10C", ballastOk: true, checkedIn: true },
+        { slot: 2, raceNum: 22, callsign: "mojave_ace", aircraft: "Cap 10C", ballastOk: true, checkedIn: true }
+      ],
+      GOLD: [
+        { slot: 1, raceNum: 7, callsign: "sryth", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true },
+        { slot: 2, raceNum: 14, callsign: "viper_02", aircraft: "Extra 330LT", ballastOk: true, checkedIn: true }
+      ]
+    };
+
+    // =========================================================================
+    // 2. INITIALIZE AUTH & VERIFY is_race_official = true
+    // =========================================================================
+    async function initAirbossAccess() {
+      const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
+      const key = localStorage.getItem("pylongp_supabase_key") || "";
+
+      if (!key) {
+        showPermissionGate("No Supabase API key configured in browser storage. Sign in from the main hub or test in Offline Preview Mode.");
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        const { data: { session } } = await supabaseClient.auth.getSession();
+
+        if (!session?.user) {
+          showPermissionGate("You are not signed in. Please authenticate with an authorized Discord Race Official account.");
+          return;
+        }
+
+        const { data: pilot, error } = await supabaseClient
+          .from("pilots")
+          .select("pilot_callsign, race_number, is_race_official")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+
+        if (error || !pilot || !pilot.is_race_official) {
+          showPermissionGate(`Signed in as '${pilot?.pilot_callsign || session.user.email}', but Airboss permissions (is_race_official) are not enabled on this account.`);
+          return;
+        }
+
+        isOfficialVerified = true;
+        unlockConsole(`OFFICIAL: ${pilot.pilot_callsign.toUpperCase()}`);
+      } catch (err) {
+        showPermissionGate("Unable to verify Airboss credentials. Check your network or enter Offline Preview Mode.");
+      }
+    }
+
+    function showPermissionGate(reason) {
+      document.getElementById("gateReasonText").textContent = reason;
+      document.getElementById("accessRoleBadge").textContent = "LOCKED";
+      document.getElementById("permissionGateScreen").classList.remove("hidden");
+      document.getElementById("airbossConsoleMain").classList.add("hidden");
+    }
+
+    function unlockPreviewMode() {
+      isPreviewMode = true;
+      unlockConsole("PREVIEW MODE (LOCAL)");
+    }
+
+    function unlockConsole(badgeLabel) {
+      document.getElementById("accessRoleBadge").textContent = badgeLabel;
+      document.getElementById("accessRoleBadge").className =
+        "rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300";
+      document.getElementById("permissionGateScreen").classList.add("hidden");
+      document.getElementById("airbossConsoleMain").classList.remove("hidden");
+      renderRosterAndPad();
+    }
+
+    async function signInWithDiscord() {
+      if (!supabaseClient) {
+        window.location.href = "index.html";
+        return;
+      }
+      await supabaseClient.auth.signInWithOAuth({
+        provider: "discord",
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+    }
+
+    // =========================================================================
+    // 3. KNEEBOARD & TABLET UI RENDERING
+    // =========================================================================
+    function toggleKneeboardMode() {
+      document.body.classList.toggle("kneeboard-mode");
+      const active = document.body.classList.contains("kneeboard-mode");
+      const btn = document.getElementById("kbModeBtn");
+      btn.textContent = active ? "Kneeboard View: ON" : "Kneeboard View: OFF";
+      btn.className = active
+        ? "touch-btn rounded-xl bg-sky-500 px-3 py-2 text-xs font-black text-gray-950"
+        : "touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300";
+    }
+
+    function renderRosterAndPad() {
+      const roster = heatsData[activeHeatKey] || [];
+      const listEl = document.getElementById("airbossPilotList");
+      const padEl = document.getElementById("raceNumberPad");
+
+      if (roster.length > 0 && !roster.some(p => p.raceNum === selectedRaceNum)) {
+        selectedRaceNum = roster[0].raceNum;
+      }
+
+      // Render large touch pilot rows
+      listEl.innerHTML = roster.map(p => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${p.checkedIn ? "border-emerald-500/35 bg-emerald-950/15" : "border-gray-800 bg-gray-950/80"} p-3">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-900 border border-gray-700 font-mono text-xs font-black text-gray-300">
+              S${p.slot}
+            </span>
+            <span class="rounded-lg bg-sky-500/15 border border-sky-500/35 px-2.5 py-1 font-mono text-xs font-black text-sky-300">
+              Race ${p.raceNum}
+            </span>
+            <div>
+              <div class="text-sm font-bold text-white">${p.callsign}</div>
+              <div class="text-[11px] text-gray-400 font-mono">
+                ${p.aircraft} • ${p.ballastOk ? '<span class="text-emerald-400">Ballast OK</span>' : '<span class="text-rose-400">Ballast Pending</span>'}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="selectTargetRace(${p.raceNum})" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-sky-300 hover:border-sky-400">
+              🎙️ Radio
+            </button>
+            <button onclick="togglePilotCheckIn(${p.raceNum})" class="touch-btn rounded-xl px-3.5 py-2 text-xs font-black uppercase ${p.checkedIn ? "bg-emerald-600 text-white" : "border border-amber-500/40 bg-amber-500/15 text-amber-300"}">
+              ${p.checkedIn ? "✓ IN POS" : "MARK IN POS"}
+            </button>
+          </div>
+        </div>
+      `).join("");
+
+      // Render quick Race ## target pills
+      padEl.innerHTML = roster.map(p => {
+        const isSel = p.raceNum === selectedRaceNum;
+        return `
+          <button onclick="selectTargetRace(${p.raceNum})"
+            class="touch-btn rounded-xl px-3.5 py-2 font-mono text-xs font-black transition-all ${isSel ? "bg-sky-500 text-gray-950 shadow-md" : "border border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500"}">
+            Race ${p.raceNum}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function switchActiveHeat() {
+      activeHeatKey = document.getElementById("heatSelector").value;
+      renderRosterAndPad();
+    }
+
+    function toggleStartType() {
+      startType = startType === "STANDING GRID" ? "ROLLING LOITER" : "STANDING GRID";
+      document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
+      logAndSpeak(`Start procedure set to ${startType.toLowerCase()}.`);
+    }
+
+    function togglePilotCheckIn(raceNum) {
+      const roster = heatsData[activeHeatKey] || [];
+      const pilot = roster.find(p => p.raceNum === raceNum);
+      if (!pilot) return;
+      pilot.checkedIn = !pilot.checkedIn;
+      renderRosterAndPad();
+      if (pilot.checkedIn) {
+        const loc = startType === "STANDING GRID" ? `Slot ${pilot.slot}` : "the departure loiter zone";
+        logAndSpeak(`Race ${pilot.raceNum}, check-in confirmed in ${loc}.`);
+      }
+    }
+
+    function verifyAllCheckedIn() {
+      const roster = heatsData[activeHeatKey] || [];
+      roster.forEach(p => { p.checkedIn = true; });
+      renderRosterAndPad();
+      logAndSpeak(`All ${activeHeatKey.replace("_", " ")} aircraft verified in position. Stand by for start.`);
+    }
+
+    function swapTopSlots() {
+      const roster = heatsData[activeHeatKey] || [];
+      if (roster.length < 2) return;
+      [roster[0], roster[1]] = [roster[1], roster[0]];
+      roster[0].slot = 1;
+      roster[1].slot = 2;
+      renderRosterAndPad();
+      logAndSpeak(`Lineup updated: Race ${roster[0].raceNum} to Slot 1, Race ${roster[1].raceNum} to Slot 2.`);
+    }
+
+    function selectTargetRace(raceNum) {
+      selectedRaceNum = raceNum;
+      renderRosterAndPad();
+    }
+
+    // =========================================================================
+    // 4. MASTER AUTOMATION & DIRECT "RACE ##" RADIO ACTIONS
+    // =========================================================================
+    function toggleAutomationPause() {
+      isPaused = !isPaused;
+      const btn = document.getElementById("pauseResumeBtn");
+      const pill = document.getElementById("autoStatusPill");
+      if (isPaused) {
+        btn.textContent = "▶ Resume Auto";
+        btn.className = "touch-btn rounded-xl bg-emerald-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg";
+        pill.textContent = "AUTO: PAUSED";
+        pill.className = "rounded-lg bg-amber-500/20 border border-amber-500/50 px-2.5 py-1 font-bold text-amber-300";
+        logAndSpeak("Race control automation paused by Airboss. Hold current positions.");
+      } else {
+        btn.textContent = "⏸ Pause Auto";
+        btn.className = "touch-btn rounded-xl bg-amber-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg";
+        pill.textContent = "AUTO: RUNNING";
+        pill.className = "rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-bold text-emerald-300";
+        logAndSpeak("Race control automation resumed.");
+      }
+    }
+
+    function forceAdvanceStage() {
+      stageIndex = (stageIndex + 1) % STAGES.length;
+      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex];
+      logAndSpeak(`Advancing session to ${STAGES[stageIndex]}.`);
+    }
+
+    function releaseHoldingToStart() {
+      logAndSpeak("Runway clear. Staged group in holding area, taxi onto the start line and take your assigned slots.");
+    }
+
+    function triggerWaveOff() {
+      logAndSpeak("Wave-off, wave-off! Abort start, hold field and maintain separation.", true);
+    }
+
+    function emitRadioPreset(code) {
+      if (code === "WHITE_FLAG") {
+        logAndSpeak("White flag — one lap to go! Next heat, move into the pre-start holding area now.");
+      } else if (code === "CHECKERED") {
+        logAndSpeak("Checkered flag! Climb to pattern altitude and enter traffic to land for official times.");
+      }
+    }
+
+    function sendDirectOrder(orderType) {
+      const orders = {
+        HOLDING: `Race ${selectedRaceNum}, move into the pre-start holding area now.`,
+        TAKE_SLOT: `Race ${selectedRaceNum}, cleared onto the start line — take your grid slot.`,
+        LAND_PATTERN: `Race ${selectedRaceNum}, climb to pattern altitude and enter traffic to land.`,
+        BALLAST: `Race ${selectedRaceNum}, check your added ballast payload before session lock.`
+      };
+      logAndSpeak(orders[orderType] || `Race ${selectedRaceNum}, stand by.`);
+    }
+
+    function resetAirbossSession() {
+      stageIndex = 2;
+      isPaused = false;
+      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex];
+      document.getElementById("vhfLogContainer").innerHTML =
+        '<div class="text-emerald-400">[AIRBOSS] Session reset. Ready for Heat 1 check-in.</div>';
+    }
+
+    function logAndSpeak(text, isUrgent = false) {
+      const logEl = document.getElementById("vhfLogContainer");
+      const entry = document.createElement("div");
+      entry.className = isUrgent ? "text-rose-400 font-bold" : "text-sky-300";
+      entry.textContent = `[AIRBOSS] ${text}`;
+      logEl.prepend(entry);
+
+      if (document.getElementById("voicePreviewToggle")?.checked && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.08;
+        utter.pitch = 0.95;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", initAirbossAccess);
+  </script>
+</body>
+</html>
