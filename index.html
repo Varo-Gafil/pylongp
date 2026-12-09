@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PylonGP | Live Air Racing Telemetry &amp; League Hub</title>
+
+  <!-- Google Fonts: Exo 2, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['"Exo 2"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            gp: {
+              red: '#E11D48',
+              redHover: '#BE123C',
+              carbon: '#0B0E14',
+              panel: '#121722',
+              border: '#1F2937',
+              accent: '#38BDF8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    .carbon-bg {
+      background-color: #0B0E14;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 35%),
+        linear-gradient(45deg, #0f131c 25%, transparent 25%),
+        linear-gradient(-45deg, #0f131c 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f131c 75%),
+        linear-gradient(-45deg, transparent 75%, #0f131c 75%);
+      background-size: 100% 100%, 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+      background-position: 0 0, 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .leaflet-container {
+      background: #090d16 !important;
+      font-family: 'Inter', sans-serif;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #121722 !important;
+      color: #f3f4f6 !important;
+      border: 1px solid #374151;
+      border-radius: 0.75rem !important;
+    }
+    .pylon-tooltip {
+      background: rgba(11, 14, 20, 0.92) !important;
+      border: 1px solid #E11D48 !important;
+      color: #ffffff !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+    .pylon-tooltip::before {
+      border-top-color: #E11D48 !important;
+    }
+    .aircraft-label {
+      background: rgba(11, 14, 20, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body class="carbon-bg text-gray-100 antialiased selection:bg-gp-red selection:text-white overflow-x-hidden">
+
+  <!-- =======================================================================
+       1. STICKY HEADER & NAVIGATION
+       ======================================================================= -->
+  <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#0B0E14]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      <!-- PylonGP Stadium Pill Carbon Emblem -->
+      <a href="#" class="flex items-center gap-3 group">
+        <svg viewBox="0 0 340 130" class="h-11 sm:h-12 w-auto drop-shadow-lg transition-transform group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="navCarbon" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill="#11151C"/>
+              <path d="M0 4L4 0L8 4L4 8Z" fill="#1A202C"/>
+            </pattern>
+            <linearGradient id="navSilver" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#9CA3AF"/>
+              <stop offset="50%" stop-color="#F9FAFB"/>
+              <stop offset="100%" stop-color="#6B7280"/>
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="332" height="122" rx="61" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="10" y="10" width="320" height="110" rx="55" fill="url(#navCarbon)" stroke="#E11D48" stroke-width="3.5"/>
+          <path d="M26 78 C 18 46, 78 36, 215 48 C 145 44, 78 48, 38 78 Z" fill="url(#navSilver)"/>
+          <path d="M24 84 C 14 52, 82 42, 225 53 C 150 49, 80 54, 36 84 Z" fill="#E11D48"/>
+          <path d="M22 90 C 12 58, 86 48, 232 58 C 155 54, 82 60, 34 90 Z" fill="#1E3A8A"/>
+          <polygon points="56,22 70,22 83,104 43,104" fill="#FFFFFF"/>
+          <polygon points="56,22 70,22 73,41 53,41" fill="#E11D48"/>
+          <polygon points="50,59 76,59 79,79 47,79" fill="#E11D48"/>
+          <polygon points="45,94 81,94 83,104 43,104" fill="#E11D48"/>
+          <path d="M36 96 C 55 114, 125 112, 182 95 C 128 106, 68 108, 42 93 Z" fill="url(#navSilver)"/>
+          <path d="M40 93 C 62 110, 130 107, 195 88 C 142 99, 72 103, 45 90 Z" fill="#E11D48"/>
+          <path d="M43 90 C 66 105, 135 101, 204 82 C 148 93, 76 98, 48 87 Z" fill="#1E3A8A"/>
+          <g transform="translate(186, 86) rotate(-14)">
+            <path d="M-22 2 L6 -3 L26 -1 L10 3 L-18 6 Z" fill="#E11D48"/>
+            <path d="M-6 -1 L8 -13 L13 -12 L3 0 Z" fill="#1E3A8A"/>
+            <path d="M-4 3 L6 12 L10 11 L2 3 Z" fill="#1E3A8A"/>
+            <path d="M-22 2 L-27 -5 L-23 -5 L-18 2 Z" fill="#FFFFFF"/>
+          </g>
+          <text x="92" y="83" font-family="'Exo 2', sans-serif" font-weight="900" font-style="italic" font-size="44" letter-spacing="-1">
+            <tspan fill="#FFFFFF">Pylon</tspan><tspan fill="#E11D48">GP</tspan>
+          </text>
+        </svg>
+        <div class="hidden sm:block">
+          <span class="block text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
+            MSFS 2024 Air Racing
+          </span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-gray-300">
+        <a href="#live-hub" class="hover:text-white transition-colors flex items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Live Race Center
+        </a>
+        <a href="#official-series" class="hover:text-white transition-colors">Official Series</a>
+        <a href="events.html" class="hover:text-white transition-colors">Events &amp; Lobbies</a>
+        <a href="classes.html" class="hover:text-white transition-colors">Classes &amp; Homologation</a>
+      </nav>
+
+      <!-- Header Action Buttons -->
+      <div class="flex items-center gap-2.5">
+        <!-- Restricted Airboss Console Link (Shown only when is_race_official = true) -->
+        <a id="airbossNavLink" href="airboss.html" class="hidden items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-amber-300 hover:bg-amber-500/25 transition-all">
+          🎙️ Airboss
+        </a>
+
+        <button onclick="openConfigModal()" class="rounded-lg border border-gray-700 bg-gray-900/90 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500 hover:text-white transition-all">
+          API Config
+        </button>
+
+        <button id="discordAuthBtn" onclick="handleDiscordAuthClick()" class="inline-flex items-center gap-2 rounded-lg bg-[#5865F2] px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-indigo-950/60 hover:bg-[#4752C4] transition-all">
+          <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <span id="discordAuthBtnText">Pilot Login</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       2. COMPACT ATTRACT HERO BANNER
+       ======================================================================= -->
+  <section class="border-b border-gray-800/80 py-8 sm:py-10">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-300 mb-3">
+            <span class="h-2 w-2 rounded-full bg-gp-red animate-ping"></span>
+            MSFS 2024 CLOSED-COURSE AIR RACING
+          </div>
+          <h1 class="font-display text-3xl font-black italic uppercase tracking-tight text-white sm:text-5xl leading-[1.06]">
+            Low-Level Pylon Racing. <span class="text-transparent bg-clip-text bg-gradient-to-r from-gp-red via-rose-400 to-amber-400">Live Telemetry.</span>
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-gray-300 leading-relaxed">
+            Real-time SimConnect refereeing, automated heats, and Balance of Performance competition built for Microsoft Flight Simulator 2024.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#official-series" class="rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
+            Official PylonGP Series
+          </a>
+          <a href="classes.html" class="rounded-xl border border-gray-700 bg-[#121722] px-5 py-3 text-sm font-bold text-gray-200 hover:border-gray-500 hover:text-white transition-all">
+            Classes &amp; Homologation &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       3. PRIMARY SCREEN: LIVE SATELLITE MAP + LIVE & UPCOMING EVENTS SIDEBAR
+       ======================================================================= -->
+  <section id="live-hub" class="py-8 sm:py-12 border-b border-gray-800/80">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <span id="supabaseBadge" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+            Demo Preview Active
+          </span>
+          <span id="statCourseSummary" class="hidden sm:inline-block font-mono text-xs text-gray-400">
+            KMHV • 8-Pylon Circuit (2.82 mi)
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="courseSelect" onchange="handleCourseChange()" class="rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-semibold text-gray-200 focus:border-gp-red focus:outline-none">
+            <option value="kmhv_aero_1">KMHV — Mojave Aerobatic Circuit</option>
+          </select>
+          <button onclick="centerMapOnCourse()" class="rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-semibold text-gray-200 hover:border-gray-500 transition-all">
+            Re-Center
+          </button>
+          <button id="mapDemoToggleBtn" onclick="toggleDemoMode()" class="rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500 transition-all">
+            Demo Simulation: ON
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- LEFT 8 COLS: LIVE SATELLITE MAP + COMPACT TELEMETRY STRIP -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+          <div class="relative overflow-hidden rounded-2xl border border-gray-800 bg-[#121722] shadow-2xl">
+            <div class="absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-2 pointer-events-none">
+              <span id="liveIndicatorPill" class="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0E14]/90 border border-sky-500/40 px-3 py-1.5 text-xs font-bold text-sky-300 backdrop-blur-md">
+                <span class="h-2 w-2 rounded-full bg-sky-400 animate-pulse"></span>
+                SIMULATED HEAT PREVIEW
+              </span>
+              <span id="courseMetaPill" class="rounded-lg bg-[#0B0E14]/90 border border-gray-700 px-3 py-1.5 font-mono text-xs text-gray-300 backdrop-blur-md">
+                KMHV • 8 PYLONS • CEILING: 3,500 FT
+              </span>
+            </div>
+            <div id="raceMap" class="h-[440px] sm:h-[520px] w-full"></div>
+          </div>
+
+          <!-- Compact Active Aircraft Strip -->
+          <div class="rounded-2xl border border-gray-800 bg-[#121722] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="activeAircraftCount" class="rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 font-mono text-xs font-bold text-rose-300">
+                3 IN AIR
+              </span>
+              <div id="timingTowerList" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-xs">
+              <span class="text-gray-400">FOCUS: <strong id="selectedPilotCallsign" class="text-sky-400">sryth</strong></span>
+              <span id="hudAlt" class="text-white font-bold">2,860 ft</span>
+              <span id="hudHdg" class="text-gray-300">094°</span>
+              <span id="hudStatus" class="font-bold text-emerald-400">CLEAN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT 4 COLS: LIVE & UPCOMING EVENTS SIDEBAR -->
+        <aside class="lg:col-span-4 rounded-2xl border border-gray-800 bg-[#121722] p-5 shadow-2xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-4">
+              <div>
+                <h2 class="font-display text-lg font-black italic uppercase text-white">
+                  Live &amp; Upcoming Events
+                </h2>
+                <p class="text-xs text-gray-400">Select an event to open full race details</p>
+              </div>
+              <a href="events.html" class="rounded-lg bg-gp-red px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-gp-redHover transition-all">
+                + Host
+              </a>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Event 1: Live Official -->
+              <a href="events.html?event=ev_kmhv_s1" class="block group rounded-xl border border-emerald-500/40 bg-emerald-950/15 p-3.5 hover:border-emerald-400 transition-all">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="rounded bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">OFFICIAL SERIES</span>
+                  <span class="font-mono text-[11px] font-bold text-emerald-400 animate-pulse">● LIVE NOW</span>
+                </div>
+                <div class="font-display text-base font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
+                  Season 1 Opener — Mojave Cup
+                </div>
+                <div class="mt-1 flex items-center justify-between font-mono text-[11px] text-gray-400">
+                  <span>KMHV • Aerobatic Class</span>
+                  <span class="text-sky-300 font-bold">Open Event &rarr;</span>
+                </div>
+              </a>
+
+              <!-- Event 2: Live Ad-Hoc -->
+              <a href="events.html?event=ev_adhoc_1" class="block group rounded-xl border border-gray-800 bg-gray-950/70 p-3.5 hover:border-amber-400/50 transition-all">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">⚡ AD-HOC LOBBY</span>
+                  <span class="font-mono text-[11px] font-bold text-emerald-400">● OPEN</span>
+                </div>
+                <div class="font-display text-base font-black italic uppercase text-white group-hover:text-amber-300 transition-colors">
+                  Mojave Pick-Up Heats
+                </div>
+                <div class="mt-1 flex items-center justify-between font-mono text-[11px] text-gray-400">
+                  <span>KMHV • 2/8 Pilots</span>
+                  <span class="text-amber-300 font-bold">Join Lobby &rarr;</span>
+                </div>
+              </a>
+
+              <!-- Event 3: Upcoming Official -->
+              <a href="events.html?event=ev_klru_s1" class="block group rounded-xl border border-gray-800 bg-gray-950/70 p-3.5 hover:border-gray-600 transition-all">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="rounded bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">OFFICIAL SERIES</span>
+                  <span class="font-mono text-[11px] text-gray-400">SAT, DEC 12</span>
+                </div>
+                <div class="font-display text-base font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
+                  SkyFiesta — Las Cruces GP
+                </div>
+                <div class="mt-1 flex items-center justify-between font-mono text-[11px] text-gray-400">
+                  <span>KLRU • Experimental Sport</span>
+                  <span class="text-sky-300 font-bold">Event Info &rarr;</span>
+                </div>
+              </a>
+
+              <!-- Event 4: Upcoming Community -->
+              <a href="events.html?event=ev_comm_1" class="block group rounded-xl border border-gray-800 bg-gray-950/70 p-3.5 hover:border-gray-600 transition-all">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">COMMUNITY EVENT</span>
+                  <span class="font-mono text-[11px] text-gray-400">SUN, DEC 13</span>
+                </div>
+                <div class="font-display text-base font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
+                  West Coast Wingmen Cup
+                </div>
+                <div class="mt-1 flex items-center justify-between font-mono text-[11px] text-gray-400">
+                  <span>KMHV • Aerobatic Class</span>
+                  <span class="text-sky-300 font-bold">Event Info &rarr;</span>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-gray-800">
+            <a href="events.html" class="block w-full rounded-xl border border-gray-700 bg-gray-900 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-gray-200 hover:border-gray-500 hover:text-white transition-all">
+              View All Events &amp; Create Race &rarr;
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       4. DEDICATED OFFICIAL SERIES SECTION
+       ======================================================================= -->
+  <section id="official-series" class="py-12 sm:py-16">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="rounded-3xl border border-rose-500/25 bg-gradient-to-br from-[#121722] via-[#121722] to-rose-950/20 p-6 sm:p-10 shadow-2xl">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between border-b border-gray-800 pb-8">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-2 rounded-md bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 font-mono text-xs font-bold uppercase text-rose-300 mb-3">
+              🏆 SANCTIONED CHAMPIONSHIP
+            </span>
+            <h2 class="font-display text-3xl sm:text-4xl font-black italic tracking-tight text-white">
+              THE OFFICIAL <span class="normal-case tracking-normal">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> SERIES
+            </h2>
+            <p class="mt-2.5 text-sm sm:text-base text-gray-300 leading-relaxed">
+              Sanctioned multi-round championship events hosted on iconic desert and regional circuits. Every official round features pre- and post-session Balance of Performance ballast scrutineering, 10-minute qualifying, 8-aircraft heats, and the <strong class="text-white">Bronze &rarr; Silver &rarr; Gold (7+1)</strong> finals ladder.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <a href="events.html?event=ev_kmhv_s1" class="rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
+              Enter Season 1 Opener
+            </a>
+            <a href="classes.html" class="rounded-xl border border-gray-700 bg-gray-900/90 px-5 py-3 text-sm font-bold text-gray-200 hover:border-gray-500 hover:text-white transition-all">
+              Eligible Aircraft &amp; BoP
+            </a>
+          </div>
+        </div>
+
+        <!-- 3-Column Official Series Highlights -->
+        <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div class="rounded-2xl border border-gray-800 bg-gray-950/60 p-5">
+            <div class="font-mono text-xs font-bold text-rose-400 uppercase mb-1">01 • Format &amp; Pacing</div>
+            <h3 class="font-display text-lg font-extrabold uppercase text-white">2-Hour Race Nights</h3>
+            <p class="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+              10-minute qualifying seeds 8-plane heats, feeding into Bronze, Silver, and Gold finals—where the Bronze winner advances to Silver and the Silver winner claims the 8th slot in Gold.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-gray-800 bg-gray-950/60 p-5">
+            <div class="font-mono text-xs font-bold text-amber-400 uppercase mb-1">02 • Fair Competition</div>
+            <h3 class="font-display text-lg font-extrabold uppercase text-white">All-Class BoP Ballast</h3>
+            <p class="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+              Both Aerobatic and Experimental Sport classes run homologated ballast weights verified automatically before and after every session so pilot skill decides the podium.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-gray-800 bg-gray-950/60 p-5">
+            <div class="font-mono text-xs font-bold text-sky-400 uppercase mb-1">03 • Live Race Control</div>
+            <h3 class="font-display text-lg font-extrabold uppercase text-white">Virtual Airboss &amp; Telemetry</h3>
+            <p class="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+              Automated pylon-cut detection, altitude ceiling gates, and standardized <code class="text-gray-300">"Race ##"</code> VHF radio calls keep every heat running smoothly in 2D and VR.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       5. FOOTER
+       ======================================================================= -->
+  <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
+      <div class="flex items-center gap-2">
+        <span class="font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
+        <span>• Community Air Racing Telemetry for MSFS 2024</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="events.html" class="hover:text-gray-300">Events &amp; Lobbies</a>
+        <a href="classes.html" class="hover:text-gray-300">Classes &amp; Homologation</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =======================================================================
+       6. MODALS (API CONFIG & PILOT PROFILE)
+       ======================================================================= -->
+  <!-- Supabase API Key Configuration Modal -->
+  <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+        <h3 class="font-display text-lg font-extrabold uppercase text-white">Supabase Live Connection</h3>
+        <button onclick="closeConfigModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+        Paste your Supabase <strong class="text-gray-200">Publishable / anon public key</strong> below to load your real <code class="text-gray-300">course_pylons</code> from KMHV, connect Discord auth, and stream live telemetry.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Project URL</label>
+          <input id="cfgUrlInput" type="text" value="https://rkvxjhgcorwlhoaijhyi.supabase.co" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Publishable / Anon Key</label>
+          <input id="cfgKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
+        </div>
+        <div id="cfgFeedback" class="text-xs text-amber-400 hidden"></div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeConfigModal()" class="rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white">
+          Cancel
+        </button>
+        <button onclick="saveSupabaseConfig()" class="rounded-lg bg-gp-red px-4 py-2 text-xs font-bold text-white hover:bg-gp-redHover">
+          Save &amp; Connect Live
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pilot Profile & Discord Onboarding Modal -->
+  <div id="pilotProfileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+        <h3 class="font-display text-lg font-extrabold uppercase text-white">Pilot Profile &amp; Race Number</h3>
+        <button onclick="closePilotProfileModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <p id="pilotDiscordIdentity" class="text-xs text-indigo-300 font-mono mb-3">Connected via Discord</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Pilot Callsign (Matches C# Client)</label>
+          <input id="profileCallsignInput" type="text" placeholder="e.g. sryth" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Race Number (1–99 for Airboss Audio)</label>
+          <input id="profileRaceNumInput" type="number" min="1" max="99" placeholder="7" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-indigo-400 focus:outline-none" />
+        </div>
+        <div id="profileFeedback" class="text-xs text-amber-400 hidden"></div>
+      </div>
+      <div class="mt-5 flex items-center justify-between">
+        <button onclick="signOutPilot()" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20">
+          Sign Out
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closePilotProfileModal()" class="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:text-white">
+            Close
+          </button>
+          <button onclick="savePilotProfile()" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500">
+            Save Pilot Profile
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       7. JAVASCRIPT ENGINE (MAP, SUPABASE REALTIME, DISCORD AUTH)
+       ======================================================================= -->
+  <script>
+    const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "";
+
+    // Exact KMHV Aerobatic Circuit coordinates (8 pylons: Pylon 0 Start/Finish + Pylons 1–7).
+    // Automatically updated from Supabase `course_pylons` (for any course/pylon count) when connected live.
+    const FALLBACK_COURSE = {
+      id: "kmhv_aero_1",
+      name: "KMHV Aerobatic Circuit",
+      icao: "KMHV",
+      ceiling_ft: 3500,
+      pylons: [
+        { sequence_order: 0, label: "Pylon 0 (Start/Finish)", lat: 35.058556543, lon: -118.146907501 },
+        { sequence_order: 1, label: "Pylon 1", lat: 35.052424891, lon: -118.139462236 },
+        { sequence_order: 2, label: "Pylon 2", lat: 35.052440206, lon: -118.133880504 },
+        { sequence_order: 3, label: "Pylon 3", lat: 35.055455146, lon: -118.133062827 },
+        { sequence_order: 4, label: "Pylon 4", lat: 35.062281975, lon: -118.136067259 },
+        { sequence_order: 5, label: "Pylon 5", lat: 35.065898163, lon: -118.141286924 },
+        { sequence_order: 6, label: "Pylon 6", lat: 35.067157179, lon: -118.147082838 },
+        { sequence_order: 7, label: "Pylon 7", lat: 35.062874853, lon: -118.151995039 }
+      ]
+    };
+
+    let map = null;
+    let courseLayerGroup = null;
+    let aircraftLayerGroup = null;
+    let supabaseClient = null;
+    let realtimeChannel = null;
+
+    let coursesMap = { [FALLBACK_COURSE.id]: FALLBACK_COURSE };
+    let activeCourseId = FALLBACK_COURSE.id;
+    let selectedPilotName = "sryth";
+    let demoMode = true;
+    let demoInterval = null;
+    let demoProgress = 0;
+
+    let pilotsState = {};
+    let aircraftMarkers = {};
+
+    let currentAuthUser = null;
+    let currentPilotProfile = null;
+
+    // -------------------------------------------------------------------------
+    // MAP & COURSE RENDERING
+    // -------------------------------------------------------------------------
+    function initMap() {
+      map = L.map("raceMap", {
+        center: [35.0600, -118.1475],
+        zoom: 15,
+        zoomControl: true
+      });
+
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics",
+          maxZoom: 19
+        }
+      ).addTo(map);
+
+      courseLayerGroup = L.layerGroup().addTo(map);
+      aircraftLayerGroup = L.layerGroup().addTo(map);
+
+      renderCourseOnMap(coursesMap[activeCourseId]);
+    }
+
+    function renderCourseOnMap(course) {
+      if (!map || !courseLayerGroup || !course || !course.pylons?.length) return;
+
+      courseLayerGroup.clearLayers();
+      const sortedPylons = [...course.pylons].sort((a, b) => a.sequence_order - b.sequence_order);
+      const latLngs = sortedPylons.map(p => [p.lat, p.lon]);
+
+      // Dashed red racing circuit line
+      L.polyline([...latLngs, latLngs[0]], {
+        color: "#E11D48",
+        weight: 3,
+        opacity: 0.8,
+        dashArray: "8, 8"
+      }).addTo(courseLayerGroup);
+
+      // Perpendicular Start/Finish Gate line anchored at Pylon 0
+      if (sortedPylons.length >= 2) {
+        const p0 = sortedPylons[0];
+        const p1 = sortedPylons[1];
+        const dLat = p1.lat - p0.lat;
+        const dLon = p1.lon - p0.lon;
+        const perpLat = -dLon * 0.14;
+        const perpLon = dLat * 0.14;
+
+        L.polyline(
+          [
+            [p0.lat - perpLat, p0.lon - perpLon],
+            [p0.lat + perpLat, p0.lon + perpLon]
+          ],
+          {
+            color: "#FFFFFF",
+            weight: 4,
+            opacity: 0.95
+          }
+        ).addTo(courseLayerGroup);
+      }
+
+      // Pylon Markers
+      sortedPylons.forEach((pylon, idx) => {
+        const isStart = idx === 0;
+        const markerHtml = `
+          <div style="
+            width: ${isStart ? "18px" : "14px"};
+            height: ${isStart ? "18px" : "14px"};
+            background: ${isStart ? "#FFFFFF" : "#E11D48"};
+            border: 3px solid ${isStart ? "#E11D48" : "#FFFFFF"};
+            border-radius: 50%;
+            box-shadow: 0 0 12px rgba(225, 29, 72, 0.9);
+          "></div>
+        `;
+
+        const icon = L.divIcon({
+          html: markerHtml,
+          className: "",
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+
+        L.marker([pylon.lat, pylon.lon], { icon })
+          .bindTooltip(pylon.label || `Pylon ${pylon.sequence_order}`, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -10],
+            className: "pylon-tooltip"
+          })
+          .addTo(courseLayerGroup);
+      });
+
+      const miles = computeCourseLengthMiles(sortedPylons);
+      document.getElementById("courseMetaPill").textContent =
+        `${course.icao} • ${sortedPylons.length} PYLONS • CEILING: ${Math.round(course.ceiling_ft).toLocaleString()} FT`;
+      document.getElementById("statCourseSummary").textContent =
+        `${course.icao} • ${sortedPylons.length}-Pylon Circuit (${miles.toFixed(2)} mi)`;
+    }
+
+    function centerMapOnCourse() {
+      const course = coursesMap[activeCourseId];
+      if (!course || !course.pylons?.length) return;
+      const bounds = L.latLngBounds(course.pylons.map(p => [p.lat, p.lon]));
+      map.fitBounds(bounds, { padding: [70, 70] });
+    }
+
+    // -------------------------------------------------------------------------
+    // AIRCRAFT TELEMETRY MARKERS & TIMING TOWER
+    // -------------------------------------------------------------------------
+    function createAircraftIcon(pilotName, heading, isSelected, isOverCeiling) {
+      const strokeColor = isOverCeiling ? "#F59E0B" : (isSelected ? "#38BDF8" : "#FFFFFF");
+      const fillColor = isOverCeiling ? "#EF4444" : (isSelected ? "#0284C7" : "#E11D48");
+
+      const html = `
+        <div style="position: relative; width: 32px; height: 32px;">
+          <div style="
+            width: 32px;
+            height: 32px;
+            transform: rotate(${heading}deg);
+            transform-origin: center center;
+            transition: transform 0.18s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          ">
+            <svg viewBox="0 0 24 24" width="28" height="28">
+              <path d="M12 2L14.5 9L22 12L14.5 14L14.5 19L18 21L12 20L6 21L9.5 19L9.5 14L2 12L9.5 9L12 2Z"
+                fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="aircraft-label" style="position: absolute; top: 30px; left: 50%; transform: translateX(-50%);">
+            ${escapeHtml(pilotName)}
+          </div>
+        </div>
+      `;
+
+      return L.divIcon({
+        html,
+        className: "",
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+    }
+
+    function updatePilotVisuals() {
+      const course = coursesMap[activeCourseId] || FALLBACK_COURSE;
+      const ceiling = course.ceiling_ft || 3500;
+      const pilotList = Object.values(pilotsState);
+
+      Object.keys(aircraftMarkers).forEach(name => {
+        if (!pilotsState[name]) {
+          aircraftLayerGroup.removeLayer(aircraftMarkers[name]);
+          delete aircraftMarkers[name];
+        }
+      });
+
+      pilotList.forEach(p => {
+        const isSelected = p.pilot_name === selectedPilotName;
+        const isOverCeiling = p.alt > ceiling;
+        const icon = createAircraftIcon(p.pilot_name, p.heading || 0, isSelected, isOverCeiling);
+
+        if (aircraftMarkers[p.pilot_name]) {
+          aircraftMarkers[p.pilot_name].setLatLng([p.lat, p.lon]);
+          aircraftMarkers[p.pilot_name].setIcon(icon);
+        } else {
+          const marker = L.marker([p.lat, p.lon], { icon })
+            .on("click", () => selectPilot(p.pilot_name))
+            .addTo(aircraftLayerGroup);
+          aircraftMarkers[p.pilot_name] = marker;
+        }
+      });
+
+      const towerEl = document.getElementById("timingTowerList");
+      document.getElementById("activeAircraftCount").textContent = `${pilotList.length} IN AIR`;
+
+      if (pilotList.length === 0) {
+        towerEl.innerHTML = `<span class="text-xs text-gray-400">No active aircraft streaming</span>`;
+        return;
+      }
+
+      if (!pilotsState[selectedPilotName]) {
+        selectedPilotName = pilotList[0].pilot_name;
+      }
+
+      towerEl.innerHTML = pilotList.map((p, index) => {
+        const isSelected = p.pilot_name === selectedPilotName;
+        return `
+          <button onclick="selectPilot('${escapeHtml(p.pilot_name)}')"
+            class="rounded-lg px-2.5 py-1 font-mono text-xs font-bold transition-all ${isSelected ? "bg-sky-500 text-gray-950" : "bg-gray-900 border border-gray-700 text-gray-300 hover:border-gray-500"}">
+            P${index + 1} ${escapeHtml(p.pilot_name)}
+          </button>
+        `;
+      }).join("");
+
+      const activePilot = pilotsState[selectedPilotName];
+      if (activePilot) {
+        const isOver = activePilot.alt > ceiling;
+        document.getElementById("selectedPilotCallsign").textContent = activePilot.pilot_name;
+        document.getElementById("hudAlt").textContent = `${Math.round(activePilot.alt).toLocaleString()} ft`;
+        document.getElementById("hudHdg").textContent = `${String(Math.round(activePilot.heading)).padStart(3, "0")}°`;
+        const statusEl = document.getElementById("hudStatus");
+        statusEl.textContent = isOver ? "HIGH ALT" : "CLEAN";
+        statusEl.className = `font-bold ${isOver ? "text-amber-400" : "text-emerald-400"}`;
+      }
+    }
+
+    function selectPilot(pilotName) {
+      selectedPilotName = pilotName;
+      updatePilotVisuals();
+      if (pilotsState[pilotName] && map) {
+        map.panTo([pilotsState[pilotName].lat, pilotsState[pilotName].lon], { animate: true });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // DEMO SIMULATION MODE (8-PYLON KMHV CIRCUIT)
+    // -------------------------------------------------------------------------
+    function toggleDemoMode() {
+      demoMode = !demoMode;
+      updateModeBadges();
+      if (demoMode) {
+        if (realtimeChannel && supabaseClient) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        startDemoSimulation();
+      } else {
+        stopDemoSimulation();
+        pilotsState = {};
+        updatePilotVisuals();
+        connectLiveSupabase();
+      }
+    }
+
+    function updateModeBadges() {
+      const supaBadge = document.getElementById("supabaseBadge");
+      const mapToggleBtn = document.getElementById("mapDemoToggleBtn");
+      const livePill = document.getElementById("liveIndicatorPill");
+
+      if (demoMode) {
+        supaBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300";
+        supaBadge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Demo Preview Active`;
+        mapToggleBtn.textContent = "Demo Simulation: ON";
+        mapToggleBtn.className = "rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500 transition-all";
+        livePill.className = "inline-flex items-center gap-1.5 rounded-lg bg-[#0B0E14]/90 border border-sky-500/40 px-3 py-1.5 text-xs font-bold text-sky-300 backdrop-blur-md";
+        livePill.innerHTML = `<span class="h-2 w-2 rounded-full bg-sky-400 animate-pulse"></span> SIMULATED HEAT PREVIEW`;
+      } else {
+        supaBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300";
+        supaBadge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Supabase Stream`;
+        mapToggleBtn.textContent = "Demo Simulation: OFF";
+        mapToggleBtn.className = "rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold text-gray-300 hover:border-gray-500 transition-all";
+        livePill.className = "inline-flex items-center gap-1.5 rounded-lg bg-[#0B0E14]/90 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 backdrop-blur-md";
+        livePill.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span> LIVE TELEMETRY STREAM`;
+      }
+    }
+
+    function startDemoSimulation() {
+      stopDemoSimulation();
+      demoProgress = 0;
+
+      const stepDemo = () => {
+        const course = coursesMap[activeCourseId] || FALLBACK_COURSE;
+        const pts = [...course.pylons].sort((a, b) => a.sequence_order - b.sequence_order);
+        if (pts.length < 2) return;
+
+        demoProgress = (demoProgress + 0.015) % pts.length;
+        const racers = [
+          { name: "sryth", offset: 0, alt: 2860 },
+          { name: "viper_02", offset: -0.35, alt: 2895 },
+          { name: "mojave_ace", offset: -0.78, alt: 3560 }
+        ];
+
+        racers.forEach(r => {
+          const pos = (demoProgress + r.offset + pts.length) % pts.length;
+          const idx0 = Math.floor(pos);
+          const idx1 = (idx0 + 1) % pts.length;
+          const frac = pos - idx0;
+
+          const p0 = pts[idx0];
+          const p1 = pts[idx1];
+          const lat = p0.lat + (p1.lat - p0.lat) * frac;
+          const lon = p0.lon + (p1.lon - p0.lon) * frac;
+          const heading = computeBearingDeg(p0.lat, p0.lon, p1.lat, p1.lon);
+
+          pilotsState[r.name] = {
+            pilot_name: r.name,
+            lat,
+            lon,
+            alt: r.alt + Math.sin(demoProgress * 2) * 18,
+            heading,
+            updated_at: new Date().toISOString()
+          };
+        });
+
+        updatePilotVisuals();
+      };
+
+      stepDemo();
+      demoInterval = setInterval(stepDemo, 220);
+    }
+
+    function stopDemoSimulation() {
+      if (demoInterval) {
+        clearInterval(demoInterval);
+        demoInterval = null;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SUPABASE LIVE CONNECTION & DISCORD AUTH
+    // -------------------------------------------------------------------------
+    function getStoredSupabaseConfig() {
+      return {
+        url: localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL,
+        key: localStorage.getItem("pylongp_supabase_key") || DEFAULT_SUPABASE_KEY
+      };
+    }
+
+    async function connectLiveSupabase() {
+      const { url, key } = getStoredSupabaseConfig();
+      if (!key) {
+        openConfigModal();
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        await restoreAuthSession();
+
+        // Load courses and ordered course_pylons
+        const { data: coursesData } = await supabaseClient.from("courses").select("*");
+        const { data: pylonsData } = await supabaseClient
+          .from("course_pylons")
+          .select("*")
+          .order("sequence_order", { ascending: true });
+
+        if (coursesData && coursesData.length > 0 && pylonsData) {
+          const selectEl = document.getElementById("courseSelect");
+          selectEl.innerHTML = "";
+          coursesMap = {};
+
+          coursesData.forEach(c => {
+            const cPylons = pylonsData.filter(p => p.course_id === c.id);
+            coursesMap[c.id] = { ...c, pylons: cPylons };
+
+            const opt = document.createElement("option");
+            opt.value = c.id;
+            opt.textContent = `${c.icao} — ${c.name}`;
+            selectEl.appendChild(opt);
+          });
+
+          if (!coursesMap[activeCourseId]) {
+            activeCourseId = coursesData[0].id;
+          }
+          selectEl.value = activeCourseId;
+          renderCourseOnMap(coursesMap[activeCourseId]);
+          centerMapOnCourse();
+        }
+
+        // Initial fetch of active rows from live_telemetry
+        const { data: telemetryRows } = await supabaseClient.from("live_telemetry").select("*");
+        if (telemetryRows) {
+          pilotsState = {};
+          telemetryRows.forEach(row => {
+            if (isTelemetryFresh(row.updated_at)) {
+              pilotsState[row.pilot_name] = row;
+            }
+          });
+          updatePilotVisuals();
+        }
+
+        // Subscribe to Realtime changes on live_telemetry
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+        }
+
+        realtimeChannel = supabaseClient
+          .channel("public:live_telemetry")
+          .on("postgres_changes", { event: "*", schema: "public", table: "live_telemetry" }, payload => {
+            if (demoMode) return;
+            const row = payload.new;
+            if (row && row.pilot_name) {
+              pilotsState[row.pilot_name] = row;
+              updatePilotVisuals();
+            }
+          })
+          .subscribe();
+      } catch (err) {
+        console.error("Supabase live connection error:", err);
+      }
+    }
+
+    function isTelemetryFresh(updatedAt) {
+      if (!updatedAt) return true;
+      const ageMs = Date.now() - new Date(updatedAt).getTime();
+      return ageMs < 60000;
+    }
+
+    function handleCourseChange() {
+      activeCourseId = document.getElementById("courseSelect").value;
+      renderCourseOnMap(coursesMap[activeCourseId]);
+      centerMapOnCourse();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODALS (SUPABASE CONFIG & PILOT PROFILE)
+    // -------------------------------------------------------------------------
+    function openConfigModal() {
+      const { url, key } = getStoredSupabaseConfig();
+      document.getElementById("cfgUrlInput").value = url;
+      document.getElementById("cfgKeyInput").value = key;
+      document.getElementById("cfgFeedback").classList.add("hidden");
+      const modal = document.getElementById("configModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeConfigModal() {
+      const modal = document.getElementById("configModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById("cfgUrlInput").value.trim();
+      const key = document.getElementById("cfgKeyInput").value.trim();
+      const feedback = document.getElementById("cfgFeedback");
+
+      if (!url || !key) {
+        feedback.textContent = "Please enter both your Supabase Project URL and Publishable / Anon Key.";
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      localStorage.setItem("pylongp_supabase_url", url);
+      localStorage.setItem("pylongp_supabase_key", key);
+      closeConfigModal();
+
+      demoMode = false;
+      stopDemoSimulation();
+      pilotsState = {};
+      updatePilotVisuals();
+      updateModeBadges();
+      connectLiveSupabase();
+    }
+
+    async function handleDiscordAuthClick() {
+      const { url, key } = getStoredSupabaseConfig();
+      if (!key) {
+        openConfigModal();
+        return;
+      }
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(url, key);
+      }
+      if (currentAuthUser) {
+        openPilotProfileModal();
+        return;
+      }
+      await supabaseClient.auth.signInWithOAuth({
+        provider: "discord",
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+    }
+
+    async function restoreAuthSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.user) return;
+
+      currentAuthUser = session.user;
+      const { data: profile } = await supabaseClient
+        .from("pilots")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (profile) {
+        currentPilotProfile = profile;
+        const numTag = profile.race_number ? `#${String(profile.race_number).padStart(2, "0")} ` : "";
+        document.getElementById("discordAuthBtnText").textContent = `${numTag}${profile.pilot_callsign}`;
+
+        if (profile.is_race_official) {
+          const airbossLink = document.getElementById("airbossNavLink");
+          airbossLink.classList.remove("hidden");
+          airbossLink.classList.add("inline-flex");
+        }
+      } else {
+        document.getElementById("discordAuthBtnText").textContent = "Setup Pilot Profile";
+        openPilotProfileModal();
+      }
+    }
+
+    function openPilotProfileModal() {
+      document.getElementById("profileFeedback").classList.add("hidden");
+      if (currentAuthUser) {
+        const discordName = currentAuthUser.user_metadata?.full_name || currentAuthUser.email || "Discord Pilot";
+        document.getElementById("pilotDiscordIdentity").textContent = `Connected as ${discordName}`;
+      }
+      if (currentPilotProfile) {
+        document.getElementById("profileCallsignInput").value = currentPilotProfile.pilot_callsign || "";
+        document.getElementById("profileRaceNumInput").value = currentPilotProfile.race_number || "";
+      }
+      const modal = document.getElementById("pilotProfileModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closePilotProfileModal() {
+      const modal = document.getElementById("pilotProfileModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function savePilotProfile() {
+      if (!supabaseClient || !currentAuthUser) return;
+      const callsign = document.getElementById("profileCallsignInput").value.trim();
+      const raceNum = parseInt(document.getElementById("profileRaceNumInput").value, 10);
+      const feedback = document.getElementById("profileFeedback");
+
+      if (!callsign || isNaN(raceNum) || raceNum < 1 || raceNum > 99) {
+        feedback.textContent = "Enter a valid callsign and Race Number between 1 and 99.";
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      const discordUsername = currentAuthUser.user_metadata?.full_name || currentAuthUser.email || callsign;
+      const { data, error } = await supabaseClient
+        .from("pilots")
+        .upsert({
+          user_id: currentAuthUser.id,
+          discord_username: discordUsername,
+          pilot_callsign: callsign,
+          race_number: raceNum
+        })
+        .select()
+        .single();
+
+      if (error) {
+        feedback.textContent = error.message;
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      currentPilotProfile = data;
+      document.getElementById("discordAuthBtnText").textContent = `#${String(raceNum).padStart(2, "0")} ${callsign}`;
+      closePilotProfileModal();
+    }
+
+    async function signOutPilot() {
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      currentAuthUser = null;
+      currentPilotProfile = null;
+      document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
+      document.getElementById("airbossNavLink").classList.add("hidden");
+      closePilotProfileModal();
+    }
+
+    // -------------------------------------------------------------------------
+    // GEOMETRY & UTILITY HELPERS
+    // -------------------------------------------------------------------------
+    function computeCourseLengthMiles(pylons) {
+      if (!pylons || pylons.length < 2) return 0;
+      let meters = 0;
+      for (let i = 0; i < pylons.length; i++) {
+        const a = pylons[i];
+        const b = pylons[(i + 1) % pylons.length];
+        meters += haversineMeters(a.lat, a.lon, b.lat, b.lon);
+      }
+      return meters / 1609.344;
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeBearingDeg(lat1, lon1, lat2, lon2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const toDeg = r => (r * 180) / Math.PI;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Boot application
+    window.addEventListener("DOMContentLoaded", () => {
+      initMap();
+      const { key } = getStoredSupabaseConfig();
+      if (key) {
+        demoMode = false;
+        updateModeBadges();
+        connectLiveSupabase();
+      } else {
+        startDemoSimulation();
+      }
+    });
+  </script>
+</body>
+</html>
