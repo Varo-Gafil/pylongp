@@ -227,10 +227,27 @@
               <h3 class="font-display text-base sm:text-lg font-black uppercase text-white">Direct Pilot Radio ("Race ##")</h3>
               <p class="text-[11px] text-gray-400">Tap a pilot number &amp; command to transmit</p>
             </div>
-            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
-              <input id="voicePreviewToggle" type="checkbox" checked class="h-4 w-4 rounded accent-sky-500" />
-              VHF Audio
-            </label>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
+                <input id="voicePreviewToggle" type="checkbox" checked class="h-4 w-4 rounded accent-sky-500" />
+                VHF Audio
+              </label>
+            </div>
+          </div>
+
+          <!-- Natural / Neural Voice Engine Selector (Free Browser/OS Neural Voices) -->
+          <div class="mb-3 rounded-xl border border-gray-800 bg-gray-950/70 p-2.5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="airbossVoiceSelect" class="text-[10px] font-mono font-bold uppercase text-amber-300">
+                Airboss Voice Engine (Natural / Neural Preferred)
+              </label>
+              <button onclick="auditionAirbossVoice()" class="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300 hover:bg-sky-500/20">
+                🔊 Test Voice
+              </button>
+            </div>
+            <select id="airbossVoiceSelect" onchange="saveSelectedVoicePreference(this.value)" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-2.5 py-1.5 font-mono text-xs text-gray-200 focus:border-amber-400 focus:outline-none">
+              <option value="">Detecting Natural / Neural Voices...</option>
+            </select>
           </div>
 
           <!-- Target Race Number Selector -->
@@ -300,6 +317,92 @@
     let startType = "STANDING GRID"; // or "ROLLING LOITER"
     let activeHeatKey = "HEAT_1";
     let selectedRaceNum = null;
+    let rankedVoices = [];
+    let selectedVoiceURI = localStorage.getItem("pylongp_airboss_voice_uri") || "";
+    let vhfAudioCtx = null;
+
+    // Rank free browser/OS voices so Natural / Neural voices (e.g., Microsoft Aria/Guy/Christopher Online Natural, Google UK/US) come first
+    function populateNaturalVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const selectEl = document.getElementById("airbossVoiceSelect");
+      if (!selectEl) return;
+
+      const allVoices = window.speechSynthesis.getVoices();
+      if (!allVoices.length) return;
+
+      const englishVoices = allVoices.filter(v => (v.lang || "").toLowerCase().startsWith("en"));
+      const pool = englishVoices.length ? englishVoices : allVoices;
+
+      const scoreVoice = (v) => {
+        const name = (v.name || "").toLowerCase();
+        let score = 0;
+        if (name.includes("natural")) score += 100;
+        if (name.includes("online")) score += 60;
+        if (name.includes("neural")) score += 60;
+        if (name.includes("google")) score += 45;
+        if (name.includes("christopher") || name.includes("guy") || name.includes("aria") || name.includes("jenny") || name.includes("ryan") || name.includes("daniel")) score += 25;
+        if (name.includes("desktop") || name.includes("david") || name.includes("zira")) score -= 20;
+        return score;
+      };
+
+      rankedVoices = [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+      if (!selectedVoiceURI || !rankedVoices.some(v => v.voiceURI === selectedVoiceURI)) {
+        selectedVoiceURI = rankedVoices[0].voiceURI;
+      }
+
+      selectEl.innerHTML = rankedVoices.map(v => {
+        const isNatural = /natural|neural|online|google/i.test(v.name);
+        const tag = isNatural ? "★ NEURAL" : "STD";
+        return `<option value="${v.voiceURI}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>[${tag}] ${v.name}</option>`;
+      }).join("");
+    }
+
+    function saveSelectedVoicePreference(uri) {
+      selectedVoiceURI = uri;
+      localStorage.setItem("pylongp_airboss_voice_uri", uri);
+    }
+
+    function auditionAirbossVoice() {
+      const targetNum = selectedRaceNum || 7;
+      transmitVhf(`Race ${targetNum}, radio check — Airboss standing by on one two three point four five.`);
+    }
+
+    function playVhfSquelchBurst(isStart = true) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!vhfAudioCtx) vhfAudioCtx = new AudioCtx();
+        if (vhfAudioCtx.state === "suspended") vhfAudioCtx.resume();
+
+        const duration = isStart ? 0.08 : 0.11;
+        const bufferSize = Math.floor(vhfAudioCtx.sampleRate * duration);
+        const buffer = vhfAudioCtx.createBuffer(1, bufferSize, vhfAudioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.18;
+        }
+
+        const noise = vhfAudioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const bandpass = vhfAudioCtx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.value = isStart ? 1850 : 1450;
+        bandpass.Q.value = 2.4;
+
+        const gain = vhfAudioCtx.createGain();
+        gain.gain.setValueAtTime(0.22, vhfAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, vhfAudioCtx.currentTime + duration);
+
+        noise.connect(bandpass);
+        bandpass.connect(gain);
+        gain.connect(vhfAudioCtx.destination);
+        noise.start();
+      } catch (_) {
+        // Ignore audio autoplay blocks before user gesture
+      }
+    }
 
     // Loaded strictly from Supabase heat_entries
     let heatsData = {
@@ -719,9 +822,15 @@
 
       if (document.getElementById("voicePreviewToggle").checked && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
+        playVhfSquelchBurst(true);
         const utter = new SpeechSynthesisUtterance(message);
-        utter.rate = 1.04;
-        utter.pitch = 0.95;
+        const chosenVoice = rankedVoices.find(v => v.voiceURI === selectedVoiceURI) || rankedVoices[0];
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+        }
+        utter.rate = 1.03;
+        utter.pitch = 0.98;
+        utter.onend = () => playVhfSquelchBurst(false);
         window.speechSynthesis.speak(utter);
       }
     }
@@ -741,7 +850,14 @@
         `<div class="text-emerald-400">[AIRBOSS] Console reset. Ready for live operations.</div>`;
     }
 
-    window.addEventListener("DOMContentLoaded", initAirbossAccess);
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateNaturalVoices;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      populateNaturalVoices();
+      initAirbossAccess();
+    });
   </script>
 </body>
 </html>
