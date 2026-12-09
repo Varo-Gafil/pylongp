@@ -63,7 +63,8 @@
   <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#0B0E14]/95 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
       <a href="index.html" class="flex items-center gap-3 group">
-        <span class="font-display text-2xl font-black italic tracking-tight text-white">
+        <img src="logo-badge.png" alt="PylonGP" class="h-9 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="hidden font-display text-2xl font-black italic tracking-tight text-white">
           P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
         </span>
         <span class="hidden sm:inline-block rounded-md border border-gray-700 bg-gray-900 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-gray-300">
@@ -181,8 +182,8 @@
       </div>
 
       <div id="dbSyncBanner" class="mb-4 rounded-xl border border-gray-800 bg-[#121722]/90 px-4 py-2.5 font-mono text-xs text-gray-400 flex items-center justify-between">
-        <span id="dbSyncStatusText">Local Homologation Registry Active (Connect Supabase API Config on Home Hub for live cloud sync)</span>
-        <span id="registryCountBadge" class="text-gray-300 font-bold">4 Airframes</span>
+        <span id="dbSyncStatusText">Connecting to Supabase homologated_aircraft registry...</span>
+        <span id="registryCountBadge" class="text-gray-300 font-bold">0 Airframes</span>
       </div>
 
       <div class="overflow-hidden rounded-2xl border border-gray-800 bg-[#121722] shadow-xl">
@@ -211,8 +212,9 @@
        ======================================================================= -->
   <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
-      <div class="flex items-center gap-2">
-        <span class="font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
+      <div class="flex items-center gap-2.5">
+        <img src="logo-wordmark.png" alt="PylonGP" class="h-5 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="hidden font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
         <span>&bull; Racing Classes &amp; Aircraft Homologation</span>
       </div>
       <div class="flex items-center gap-4">
@@ -274,105 +276,76 @@
        6. JAVASCRIPT ENGINE (HOMOLOGATION REGISTRY, FILTERING & SUPABASE SYNC)
        ======================================================================= -->
   <script>
-    const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
 
-    // Default seed aircraft matching pylongp_setup_and_deploy.sql
-    let homologatedAircraft = [
-      {
-        aircraft_name: "Extra 330LT (Asobo)",
-        race_class: "Aerobatic",
-        base_empty_weight_lbs: 1350,
-        bop_ballast_lbs: 180,
-        status: "CERTIFIED",
-        submitted_by: "PylonGP Official"
-      },
-      {
-        aircraft_name: "Zivko Edge 540 (Community Mod)",
-        race_class: "Aerobatic",
-        base_empty_weight_lbs: 1280,
-        bop_ballast_lbs: 240,
-        status: "CERTIFIED",
-        submitted_by: "PylonGP Official"
-      },
-      {
-        aircraft_name: "Mudry Cap 10C",
-        race_class: "Aerobatic",
-        base_empty_weight_lbs: 1210,
-        bop_ballast_lbs: 40,
-        status: "CERTIFIED",
-        submitted_by: "PylonGP Official"
-      },
-      {
-        aircraft_name: "Lancair Legacy RG (Sport Spec)",
-        race_class: "Experimental Sport",
-        base_empty_weight_lbs: 1520,
-        bop_ballast_lbs: 160,
-        status: "TRIAL",
-        submitted_by: "PylonGP Official"
-      }
-    ];
-
-    let activeClassFilter = "ALL";
     let supabaseClient = null;
-    let currentAuthUser = null;
+    let homologatedAircraft = [];
+    let activeClassFilter = "ALL";
 
-    function renderHomologationTable() {
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderBopTable() {
       const tbody = document.getElementById("bopTableBody");
+      const countBadge = document.getElementById("registryCountBadge");
+      if (!tbody) return;
+
       const filtered = homologatedAircraft.filter(item => {
         if (activeClassFilter === "ALL") return true;
         return item.race_class === activeClassFilter;
       });
 
-      document.getElementById("registryCountBadge").textContent =
-        `${filtered.length} ${filtered.length === 1 ? "Airframe" : "Airframes"}`;
+      if (countBadge) {
+        countBadge.textContent = `${filtered.length} Airframe${filtered.length === 1 ? "" : "s"}`;
+      }
 
-      tbody.innerHTML = filtered.map(item => {
-        const isAero = item.race_class === "Aerobatic";
-        const classBadge = isAero
-          ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
-          : "bg-sky-500/15 border-sky-500/30 text-sky-300";
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-xs text-gray-400">
+              No homologated aircraft found in database for this filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
 
-        let statusBadge = '<span class="rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-300">SUBMITTED</span>';
-        if (item.status === "CERTIFIED") {
-          statusBadge = '<span class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">CERTIFIED &bull; S1</span>';
-        } else if (item.status === "TRIAL") {
-          statusBadge = '<span class="rounded-full bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">HOMOLOGATION TRIAL</span>';
-        }
+      tbody.innerHTML = filtered.map(ac => {
+        const status = ac.status || "SUBMITTED";
+        const statusBadge = status === "CERTIFIED"
+          ? `<span class="rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-300">&#10003; CERTIFIED</span>`
+          : status === "TRIAL"
+            ? `<span class="rounded-md bg-sky-500/15 border border-sky-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-300">BoP TRIAL</span>`
+            : `<span class="rounded-md bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300">${escapeHtml(status)}</span>`;
 
-        const ballastText = item.status === "SUBMITTED"
-          ? '<span class="font-mono text-gray-400">TBD (Trial)</span>'
-          : `<span class="font-mono font-bold text-amber-400">+${Number(item.bop_ballast_lbs || 0)} lbs</span>`;
-
-        const subLine = item.submitted_by && item.submitted_by !== "PylonGP Official"
-          ? `<span class="block text-[11px] font-normal text-gray-400">Submitted by ${escapeHtml(item.submitted_by)}</span>`
-          : "";
+        const classPill = ac.race_class === "Aerobatic"
+          ? `<span class="text-rose-300 font-semibold">Aerobatic</span>`
+          : `<span class="text-sky-300 font-semibold">Experimental Sport</span>`;
 
         return `
-          <tr class="hover:bg-white/[0.02] transition-colors">
-            <td class="py-3.5 px-4 font-bold text-white">${escapeHtml(item.aircraft_name)}${subLine}</td>
-            <td class="py-3.5 px-4"><span class="rounded border px-2 py-0.5 font-mono text-xs ${classBadge}">${escapeHtml(item.race_class)}</span></td>
-            <td class="py-3.5 px-4 font-mono text-gray-300">${Number(item.base_empty_weight_lbs || 0).toLocaleString()} lbs</td>
-            <td class="py-3.5 px-4">${ballastText}</td>
+          <tr class="hover:bg-gray-900/50 transition-colors">
+            <td class="py-3.5 px-4 font-bold text-white">
+              ${escapeHtml(ac.aircraft_name)}
+              ${ac.submitted_by ? `<div class="text-[11px] font-normal text-gray-500">Submitted by ${escapeHtml(ac.submitted_by)}</div>` : ""}
+            </td>
+            <td class="py-3.5 px-4 text-xs">${classPill}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-gray-300">${Number(ac.base_empty_weight_lbs || 0).toLocaleString()} lbs</td>
+            <td class="py-3.5 px-4 font-mono text-xs font-bold text-amber-300">+${Number(ac.bop_ballast_lbs || 0)} lbs</td>
             <td class="py-3.5 px-4 text-right">${statusBadge}</td>
           </tr>
         `;
       }).join("");
     }
 
-    function setClassFilter(filterName) {
-      activeClassFilter = filterName;
-      document.querySelectorAll(".class-filter-btn").forEach(btn => {
-        const isActive = btn.getAttribute("data-class-filter") === filterName;
-        btn.className = isActive
-          ? "class-filter-btn rounded-xl bg-white px-3 py-2 text-xs font-extrabold uppercase text-gray-950"
-          : "class-filter-btn rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500";
-      });
-      renderHomologationTable();
-    }
-
     function openCertModal() {
-      document.getElementById("certFeedback").classList.add("hidden");
       const modal = document.getElementById("certModal");
+      document.getElementById("certFeedback").classList.add("hidden");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
@@ -384,101 +357,79 @@
     }
 
     async function submitAircraftCertification() {
-      const aircraft = document.getElementById("certAircraftInput").value.trim();
+      const feedback = document.getElementById("certFeedback");
+      const name = document.getElementById("certAircraftInput").value.trim();
       const raceClass = document.getElementById("certClassSelect").value;
       const weight = parseInt(document.getElementById("certWeightInput").value, 10);
-      const pilot = document.getElementById("certPilotInput").value.trim() || "Community Pilot";
-      const feedback = document.getElementById("certFeedback");
+      const submittedBy = document.getElementById("certPilotInput").value.trim() || "Community Pilot";
 
-      if (!aircraft || isNaN(weight) || weight <= 0) {
-        feedback.textContent = "Please enter an aircraft name and valid base empty weight in lbs.";
+      if (!name || !Number.isFinite(weight) || weight <= 0) {
+        feedback.textContent = "Please enter an aircraft name and valid empty weight.";
         feedback.classList.remove("hidden");
         return;
       }
 
-      const newEntry = {
-        aircraft_name: aircraft,
+      if (!supabaseClient) return;
+
+      const { error } = await supabaseClient.from("homologated_aircraft").insert({
+        aircraft_name: name,
         race_class: raceClass,
         base_empty_weight_lbs: weight,
         bop_ballast_lbs: 0,
         status: "SUBMITTED",
-        submitted_by: pilot
-      };
+        submitted_by: submittedBy
+      });
 
-      // If connected to Supabase and signed in, persist to homologated_aircraft
-      if (supabaseClient && currentAuthUser) {
-        try {
-          const { error } = await supabaseClient.from("homologated_aircraft").insert(newEntry);
-          if (error) {
-            feedback.textContent = `Saved locally; Supabase sync note: ${error.message}`;
-            feedback.classList.remove("hidden");
-          }
-        } catch (err) {
-          console.error("Supabase insert failed:", err);
-        }
+      if (error) {
+        feedback.textContent = `Submission requires Discord sign-in or failed: ${error.message}`;
+        feedback.classList.remove("hidden");
+        return;
       }
 
-      homologatedAircraft.push(newEntry);
-      renderHomologationTable();
-
-      document.getElementById("certAircraftInput").value = "";
-      document.getElementById("certWeightInput").value = "";
       closeCertModal();
+      await syncWithSupabaseIfConfigured();
     }
 
     async function syncWithSupabaseIfConfigured() {
-      const url = localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem("pylongp_supabase_key") || "";
       const statusEl = document.getElementById("dbSyncStatusText");
 
-      if (!key) return;
-
       try {
-        supabaseClient = window.supabase.createClient(url, key);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        currentAuthUser = session?.user || null;
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const [{ data: rows, error }, { data: { session } }] = await Promise.all([
+          supabaseClient.from("homologated_aircraft").select("*").order("id", { ascending: true }),
+          supabaseClient.auth.getSession()
+        ]);
 
-        if (currentAuthUser) {
+        if (error) {
+          statusEl.textContent = `Supabase query error: ${error.message}`;
+        } else {
+          homologatedAircraft = Array.isArray(rows) ? rows : [];
+          statusEl.textContent = `Synced with Supabase homologated_aircraft (${homologatedAircraft.length} airframes)`;
+          renderBopTable();
+        }
+
+        if (session?.user) {
           const { data: pilot } = await supabaseClient
             .from("pilots")
             .select("pilot_callsign, is_race_official")
-            .eq("user_id", currentAuthUser.id)
+            .eq("user_id", session.user.id)
             .maybeSingle();
 
-          if (pilot?.pilot_callsign && !document.getElementById("certPilotInput").value) {
+          if (pilot?.pilot_callsign) {
             document.getElementById("certPilotInput").value = pilot.pilot_callsign;
           }
           if (pilot?.is_race_official) {
-            const link = document.getElementById("airbossNavLink");
-            link.classList.remove("hidden");
-            link.classList.add("inline-flex");
+            const airbossLink = document.getElementById("airbossNavLink");
+            airbossLink.classList.remove("hidden");
+            airbossLink.classList.add("inline-flex");
           }
         }
-
-        const { data: rows, error } = await supabaseClient
-          .from("homologated_aircraft")
-          .select("*")
-          .order("id", { ascending: true });
-
-        if (!error && Array.isArray(rows) && rows.length > 0) {
-          homologatedAircraft = rows;
-          renderHomologationTable();
-          statusEl.textContent = "Connected to Supabase: Live homologated_aircraft registry";
-        }
       } catch (err) {
-        console.error("Supabase homologation fetch error:", err);
+        statusEl.textContent = `Registry connection error: ${err.message}`;
       }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function bindEvents() {
+    function bindClassesEvents() {
       document.getElementById("openCertModalBtn")?.addEventListener("click", openCertModal);
       document.getElementById("openCertModalSecondaryBtn")?.addEventListener("click", openCertModal);
       document.getElementById("closeCertModalBtn")?.addEventListener("click", closeCertModal);
@@ -487,15 +438,20 @@
 
       document.querySelectorAll(".class-filter-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          const filter = btn.getAttribute("data-class-filter");
-          if (filter) setClassFilter(filter);
+          activeClassFilter = btn.getAttribute("data-class-filter") || "ALL";
+          document.querySelectorAll(".class-filter-btn").forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? "class-filter-btn rounded-xl bg-white px-3 py-2 text-xs font-extrabold uppercase text-gray-950"
+              : "class-filter-btn rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500";
+          });
+          renderBopTable();
         });
       });
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      bindEvents();
-      renderHomologationTable();
+      bindClassesEvents();
       syncWithSupabaseIfConfigured();
     });
   </script>

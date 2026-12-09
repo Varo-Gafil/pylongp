@@ -128,11 +128,8 @@
 
       <div class="flex items-center gap-2.5">
         <a id="airbossNavLink" href="airboss.html" class="hidden items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-amber-300 hover:bg-amber-500/25 transition-all">
-          🎙️ Airboss
+          &#127903;&#65039; Airboss
         </a>
-        <button onclick="openConfigModal()" class="rounded-lg border border-gray-700 bg-gray-900/90 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500 hover:text-white transition-all">
-          API Config
-        </button>
         <button id="discordAuthBtn" onclick="handleDiscordAuthClick()" class="inline-flex items-center gap-2 rounded-lg bg-[#5865F2] px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-indigo-950/60 hover:bg-[#4752C4] transition-all">
           <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24">
             <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z" />
@@ -179,22 +176,22 @@
         <div class="flex items-center gap-2.5">
           <span id="connectionStatusBadge" class="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
             <span class="h-2 w-2 rounded-full bg-amber-400 live-dot"></span>
-            Demo Simulation Mode
+            Connecting to Live Stream...
           </span>
           <span id="courseMetaBadge" class="text-xs font-mono text-gray-400">
-            KMHV &bull; 8-Pylon Circuit (3.17 mi)
+            Loading course...
           </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <select id="courseSelector" onchange="switchCourse(this.value)" class="rounded-lg border border-gray-700 bg-[#121722] px-3 py-1.5 text-xs font-semibold text-gray-200 focus:border-gp-red focus:outline-none">
-            <option value="kmhv_aero_1">KMHV — KMHV Aerobatic Circuit</option>
+            <option value="">Loading Courses...</option>
           </select>
           <button onclick="centerMapOnCourse()" class="rounded-lg border border-gray-700 bg-[#121722] px-3 py-1.5 text-xs font-semibold text-gray-200 hover:border-gray-500 transition-all">
             Re-Center
           </button>
           <button id="toggleDemoBtn" onclick="toggleDemoMode()" class="rounded-lg border border-gray-700 bg-[#121722] px-3 py-1.5 text-xs font-semibold text-gray-200 hover:border-gray-500 transition-all">
-            Demo Simulation: ON
+            Demo Simulation: OFF
           </button>
         </div>
       </div>
@@ -258,7 +255,7 @@
             <img src="logo-emblem.png" alt="PylonGP Official Emblem" class="h-24 w-auto shrink-0 rounded-2xl bg-white/95 p-2 shadow-lg object-contain" onerror="this.style.display='none'" />
             <div>
               <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300 mb-3">
-                🏆 Sanctioned Championship
+                &#127942; Sanctioned Championship
               </div>
               <h2 class="font-display text-3xl sm:text-4xl font-black italic tracking-tight text-white">
                 THE OFFICIAL <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> SERIES
@@ -328,40 +325,7 @@
   </footer>
 
   <!-- =======================================================================
-       5. SUPABASE API CONFIG MODAL
-       ======================================================================= -->
-  <div id="configModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
-    <div class="w-full max-w-md my-auto rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
-        <h3 class="font-display text-lg font-extrabold uppercase text-white">Supabase Live Telemetry Config</h3>
-        <button onclick="closeConfigModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">&#10005;</button>
-      </div>
-      <p class="text-xs text-gray-400 mb-4 leading-relaxed">
-        Enter your Supabase Project URL and public <code class="text-gray-200">anon</code> / publishable key to stream live <code class="text-gray-200">live_telemetry</code> packets onto the map.
-      </p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Supabase Project URL</label>
-          <input id="supabaseUrlInput" type="text" placeholder="https://your-project.supabase.co" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Supabase Publishable / Anon Key</label>
-          <input id="supabaseKeyInput" type="password" placeholder="sb_publishable_..." class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
-        </div>
-      </div>
-      <div class="mt-5 flex justify-end gap-2">
-        <button onclick="closeConfigModal()" class="rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white">
-          Cancel
-        </button>
-        <button onclick="saveSupabaseConfig()" class="rounded-lg bg-gp-red px-4 py-2 text-xs font-bold text-white hover:bg-gp-redHover">
-          Connect Live Stream
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       6. DISCORD PILOT PROFILE & RACE NUMBER MODAL
+       5. DISCORD PILOT PROFILE & RACE NUMBER MODAL
        ======================================================================= -->
   <div id="pilotProfileModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
     <div class="w-full max-w-md my-auto rounded-2xl border border-indigo-500/40 bg-[#121722] p-6 sm:p-7 shadow-2xl">
@@ -396,208 +360,155 @@
   </div>
 
   <!-- =======================================================================
-       7. JAVASCRIPT ENGINE (MAP, SIDEBAR EVENTS, LIVE TELEMETRY & DISCORD AUTH)
+       6. JAVASCRIPT ENGINE (MAP, SIDEBAR EVENTS, LIVE TELEMETRY & DISCORD AUTH)
        ======================================================================= -->
   <script>
-    const DEFAULT_SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
-    const DEFAULT_SUPABASE_KEY = "sb_publishable_your_public_anon_key";
+    const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
     let supabaseClient = null;
     let currentAuthUser = null;
     let currentPilotProfile = null;
-    const STALE_PILOT_SECONDS = 15;
 
-    let coursesMap = {};
-    let activeCourseId = null;
-    let sidebarEvents = [];
     let map = null;
     let courseLayerGroup = null;
-    let aircraftLayerGroup = null;
-    let aircraftMarkers = {};
-    let activePilots = {};
+    let pilotLayerGroup = null;
+    let coursesById = {};
+    let activeCourseId = "";
+    let pilotMarkers = {};
+    let pilotDataByName = {};
     let demoMode = false;
-    let demoTimer = null;
-    let demoAngle = 0;
-    let realtimeChannel = null;
+    let demoIntervalId = null;
+    let demoTick = 0;
+    let sidebarEvents = [];
 
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/"/g, "&quot;");
     }
 
-    // -------------------------------------------------------------------------
-    // SIDEBAR EVENTS RENDERER (LIVE FROM SUPABASE race_events)
-    // -------------------------------------------------------------------------
-    function renderSidebarEvents() {
-      const container = document.getElementById("sidebarEventsList");
-      if (!container) return;
-
-      if (!sidebarEvents.length) {
-        container.innerHTML = `
-          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-950/60 p-4 text-center text-xs text-gray-400">
-            No events found in database yet. Click <strong class="text-white">+ Host</strong> to create one.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = sidebarEvents.map(ev => {
-        const status = (ev.status || "UPCOMING").toUpperCase();
-        const isLive = status === "LIVE";
-        const type = (ev.event_type || "ADHOC").toUpperCase();
-        const typeBadge = type === "OFFICIAL"
-          ? `<span class="rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">OFFICIAL</span>`
-          : type === "COMMUNITY"
-            ? `<span class="rounded bg-sky-500/20 border border-sky-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">COMMUNITY</span>`
-            : `<span class="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">AD-HOC</span>`;
-
-        return `
-          <a href="event.html?id=${encodeURIComponent(ev.id)}"
-            class="block rounded-xl border ${isLive ? "border-emerald-500/40 bg-emerald-950/15" : "border-gray-800 bg-gray-950/70"} p-3 hover:border-sky-400/60 transition-all group">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              ${typeBadge}
-              <span class="font-mono text-[10px] font-bold ${isLive ? "text-emerald-400" : "text-gray-400"}">
-                ${isLive ? "&#9679; LIVE NOW" : escapeHtml(status)}
-              </span>
-            </div>
-            <div class="font-display text-sm font-black italic uppercase text-white group-hover:text-sky-300 transition-colors">
-              ${escapeHtml(ev.title || "Untitled Event")}
-            </div>
-            <div class="mt-1 font-mono text-[11px] text-gray-400">
-              ${escapeHtml(ev.race_class || "Aerobatic Class")} &bull; ${escapeHtml(ev.start_mode || "Standing Grid")}
-            </div>
-          </a>
-        `;
-      }).join("");
-    }
-
-    async function fetchLiveEventsFromSupabase() {
-      if (!supabaseClient) return;
-      try {
-        const { data, error } = await supabaseClient
-          .from("race_events")
-          .select("*")
-          .order("created_at", { ascending: true });
-
-        if (!error && Array.isArray(data)) {
-          sidebarEvents = data;
-          renderSidebarEvents();
-        }
-      } catch (err) {
-        console.error("Error fetching race_events:", err);
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // MAP & COURSE RENDERING (LIVE FROM SUPABASE courses & course_pylons)
-    // -------------------------------------------------------------------------
     function initMap() {
-      if (typeof L === "undefined") return;
-      map = L.map("telemetryMap", { zoomControl: true }).setView([35.0605, -118.1415], 15);
+      map = L.map("telemetryMap", {
+        zoomControl: true,
+        attributionControl: true
+      }).setView([35.0595, -118.1415], 14);
 
       L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
-          attribution: "Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics",
-          maxZoom: 19
+          maxZoom: 19,
+          attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
         }
       ).addTo(map);
 
       courseLayerGroup = L.layerGroup().addTo(map);
-      aircraftLayerGroup = L.layerGroup().addTo(map);
+      pilotLayerGroup = L.layerGroup().addTo(map);
+    }
 
-      if (activeCourseId && coursesMap[activeCourseId]) {
-        renderCourseOnMap(activeCourseId);
+    function computeLoopMiles(pylons) {
+      if (!pylons || pylons.length < 2) return 0;
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 3958.8;
+      let total = 0;
+      for (let i = 0; i < pylons.length; i++) {
+        const a = pylons[i];
+        const b = pylons[(i + 1) % pylons.length];
+        const dLat = toRad(b.lat - a.lat);
+        const dLon = toRad(b.lon - a.lon);
+        const h =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+        total += 2 * R * Math.asin(Math.sqrt(h));
       }
+      return total;
     }
 
     function renderCourseOnMap(courseId) {
       if (!map || !courseLayerGroup) return;
       courseLayerGroup.clearLayers();
+      const course = coursesById[courseId];
+      if (!course || !course.pylons || course.pylons.length === 0) {
+        document.getElementById("courseMetaBadge").textContent = "No course pylons found in DB";
+        return;
+      }
 
-      const course = coursesMap[courseId];
-      if (!course) return;
+      const latLngs = course.pylons.map(p => [p.lat, p.lon]);
+      const closedPath = [...latLngs, latLngs[0]];
 
-      const pylons = course.pylons || [];
-      document.getElementById("courseMetaBadge").textContent =
-        `${course.icao || "COURSE"} • ${pylons.length}-Pylon Circuit • Ceiling ${course.ceiling_ft || 3500} ft`;
-
-      if (pylons.length === 0) return;
-
-      const latLngs = pylons.map(p => [Number(p.lat), Number(p.lon)]);
-      latLngs.push([Number(pylons[0].lat), Number(pylons[0].lon)]);
-
-      L.polyline(latLngs, {
+      L.polyline(closedPath, {
         color: "#E11D48",
         weight: 3,
         opacity: 0.85,
-        dashArray: "7, 6"
+        dashArray: "8, 6"
       }).addTo(courseLayerGroup);
 
-      // Draw perpendicular Start/Finish gate line across Pylon 0
-      if (pylons.length >= 2) {
-        const p0 = [Number(pylons[0].lat), Number(pylons[0].lon)];
-        const p1 = [Number(pylons[1].lat), Number(pylons[1].lon)];
-        const dLat = p1[0] - p0[0];
-        const dLon = p1[1] - p0[1];
+      // Start/Finish perpendicular gate indicator at Pylon 0
+      if (course.pylons.length >= 2) {
+        const p0 = course.pylons[0];
+        const p1 = course.pylons[1];
+        const dLat = p1.lat - p0.lat;
+        const dLon = p1.lon - p0.lon;
         const len = Math.hypot(dLat, dLon) || 1;
-        const perpLat = (-dLon / len) * 0.0008;
-        const perpLon = (dLat / len) * 0.0008;
-
+        const perpLat = (-dLon / len) * 0.00055;
+        const perpLon = (dLat / len) * 0.00055;
         L.polyline(
           [
-            [p0[0] - perpLat, p0[1] - perpLon],
-            [p0[0] + perpLat, p0[1] + perpLon]
+            [p0.lat - perpLat, p0.lon - perpLon],
+            [p0.lat + perpLat, p0.lon + perpLon]
           ],
-          { color: "#34D399", weight: 4 }
+          { color: "#34D399", weight: 4, opacity: 0.95 }
         ).addTo(courseLayerGroup);
       }
 
-      pylons.forEach((p, idx) => {
-        const marker = L.circleMarker([Number(p.lat), Number(p.lon)], {
-          radius: idx === 0 ? 8 : 6,
+      course.pylons.forEach((p, idx) => {
+        const isStart = idx === 0;
+        const marker = L.circleMarker([p.lat, p.lon], {
+          radius: isStart ? 8 : 6,
           color: "#FFFFFF",
           weight: 2,
-          fillColor: idx === 0 ? "#10B981" : "#E11D48",
+          fillColor: isStart ? "#10B981" : "#E11D48",
           fillOpacity: 1
         }).addTo(courseLayerGroup);
 
-        marker.bindTooltip(p.label || `Pylon ${p.sequence_order}`, {
+        marker.bindTooltip(p.label || `Pylon ${idx}`, {
+          permanent: false,
           direction: "top",
           className: "pylon-tooltip"
         });
       });
 
+      const miles = computeLoopMiles(course.pylons);
+      document.getElementById("courseMetaBadge").textContent =
+        `${course.icao} • ${course.pylons.length}-Pylon Circuit (${miles.toFixed(2)} mi) • Ceiling ${course.ceiling_ft} ft`;
+
       centerMapOnCourse();
     }
 
+    function centerMapOnCourse() {
+      const course = coursesById[activeCourseId];
+      if (!map || !course || !course.pylons || course.pylons.length === 0) return;
+      const bounds = L.latLngBounds(course.pylons.map(p => [p.lat, p.lon]));
+      map.fitBounds(bounds.pad(0.25));
+    }
+
     function switchCourse(courseId) {
-      if (!courseId || !coursesMap[courseId]) return;
+      if (!courseId || !coursesById[courseId]) return;
       activeCourseId = courseId;
       renderCourseOnMap(courseId);
     }
 
-    function centerMapOnCourse() {
-      if (!map || !activeCourseId || !coursesMap[activeCourseId]) return;
-      const pylons = coursesMap[activeCourseId].pylons || [];
-      if (!pylons.length) return;
-      const bounds = L.latLngBounds(pylons.map(p => [Number(p.lat), Number(p.lon)]));
-      map.fitBounds(bounds.pad(0.25));
-    }
-
-    function buildAircraftDivIcon(headingDeg, isOverCeiling) {
-      const color = isOverCeiling ? "#F59E0B" : "#38BDF8";
+    function createAircraftIcon(headingDeg, callsign) {
+      const rot = Number(headingDeg) || 0;
       return L.divIcon({
         className: "",
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
         html: `
-          <div style="transform: rotate(${headingDeg}deg); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="${color}" stroke="#0B0E14" stroke-width="1.5">
-              <path d="M12 2L15 10L22 13L22 15L15 13.5L15 19L18 21L18 22.5L12 21L6 22.5L6 21L9 19L9 13.5L2 15L2 13L9 10L12 2Z" />
+          <div style="transform: rotate(${rot}deg); width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="#38BDF8" stroke="#0B0E14" stroke-width="1.5">
+              <path d="M12 2L14.5 9.5L22 12L14.5 14L14.5 19.5L17 21.5L12 20.5L7 21.5L9.5 19.5L9.5 14L2 12L9.5 9.5L12 2Z" />
             </svg>
           </div>
         `
@@ -605,358 +516,405 @@
     }
 
     function upsertPilotTelemetry(row) {
-      if (!map || !aircraftLayerGroup) return;
-      const pilotKey = (row.pilot_name || "unknown").toLowerCase();
-      activePilots[pilotKey] = {
-        ...row,
-        pilot_name: pilotKey,
-        receivedAtMs: Date.now()
-      };
+      if (!row || !row.pilot_name || !pilotLayerGroup) return;
+      const name = String(row.pilot_name);
+      pilotDataByName[name] = row;
 
-      const course = coursesMap[activeCourseId] || { ceiling_ft: 3500 };
-      const isOverCeiling = Number(row.alt) > Number(course.ceiling_ft || 3500);
-      const icon = buildAircraftDivIcon(Number(row.heading || 0), isOverCeiling);
-      const latLng = [Number(row.lat), Number(row.lon)];
-      const tooltipHtml = `${escapeHtml(pilotKey)} &bull; ${Math.round(Number(row.alt || 0))} ft`;
+      const lat = Number(row.lat);
+      const lon = Number(row.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
-      if (aircraftMarkers[pilotKey]) {
-        aircraftMarkers[pilotKey].setLatLng(latLng);
-        aircraftMarkers[pilotKey].setIcon(icon);
-        aircraftMarkers[pilotKey].setTooltipContent(tooltipHtml);
+      const popupHtml = `
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #111;">
+          <strong>${escapeHtml(name)}</strong><br/>
+          ${escapeHtml(row.aircraft_title || "Aircraft")}<br/>
+          Alt: ${Math.round(Number(row.alt) || 0)} ft | Hdg: ${Math.round(Number(row.heading) || 0)}&deg;
+        </div>
+      `;
+
+      if (pilotMarkers[name]) {
+        pilotMarkers[name].setLatLng([lat, lon]);
+        pilotMarkers[name].setIcon(createAircraftIcon(row.heading, name));
+        pilotMarkers[name].setPopupContent(popupHtml);
       } else {
-        const marker = L.marker(latLng, { icon }).addTo(aircraftLayerGroup);
-        marker.bindTooltip(tooltipHtml, {
+        const m = L.marker([lat, lon], {
+          icon: createAircraftIcon(row.heading, name)
+        }).addTo(pilotLayerGroup);
+        m.bindTooltip(name, {
           permanent: true,
           direction: "right",
           offset: [10, 0],
           className: "pylon-tooltip"
         });
-        aircraftMarkers[pilotKey] = marker;
+        m.bindPopup(popupHtml);
+        pilotMarkers[name] = m;
       }
 
+      document.getElementById("activePilotCount").textContent =
+        `${Object.keys(pilotMarkers).length} Pilot${Object.keys(pilotMarkers).length === 1 ? "" : "s"} on Map`;
       document.getElementById("lastPacketTime").textContent =
-        `Last packet: ${new Date().toLocaleTimeString()}`;
-      updateActivePilotCount();
+        `Last packet: ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
     }
 
-    function pruneStalePilots() {
-      const now = Date.now();
-      Object.keys(activePilots).forEach(key => {
-        if ((now - activePilots[key].receivedAtMs) / 1000 > STALE_PILOT_SECONDS) {
-          if (aircraftMarkers[key] && aircraftLayerGroup) {
-            aircraftLayerGroup.removeLayer(aircraftMarkers[key]);
-          }
-          delete aircraftMarkers[key];
-          delete activePilots[key];
-        }
-      });
-      updateActivePilotCount();
-    }
-
-    function updateActivePilotCount() {
-      const count = Object.keys(activePilots).length;
-      const el = document.getElementById("activePilotCount");
-      if (el) {
-        el.textContent = `${count} ${count === 1 ? "Pilot" : "Pilots"} on Map`;
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // DEMO SIMULATION TOGGLE
-    // -------------------------------------------------------------------------
-    function updateModeBadges() {
-      const statusBadge = document.getElementById("connectionStatusBadge");
-      const demoBtn = document.getElementById("toggleDemoBtn");
-      if (demoBtn) {
-        demoBtn.textContent = `Demo Simulation: ${demoMode ? "ON" : "OFF"}`;
-      }
-      if (statusBadge && demoMode) {
-        statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
-        statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400 live-dot"></span> Demo Simulation Mode`;
-      }
+    function clearAllPilotsFromMap() {
+      if (pilotLayerGroup) pilotLayerGroup.clearLayers();
+      pilotMarkers = {};
+      pilotDataByName = {};
+      document.getElementById("activePilotCount").textContent = "0 Pilots on Map";
     }
 
     function toggleDemoMode() {
       demoMode = !demoMode;
-      updateModeBadges();
+      const btn = document.getElementById("toggleDemoBtn");
+      const badge = document.getElementById("connectionStatusBadge");
+
       if (demoMode) {
-        demoTimer = setInterval(() => {
-          demoAngle = (demoAngle + 0.08) % (Math.PI * 2);
-          const lat = 35.0600 + Math.sin(demoAngle) * 0.0065;
-          const lon = -118.1425 + Math.cos(demoAngle) * 0.0085;
-          const heading = ((Math.atan2(Math.cos(demoAngle), -Math.sin(demoAngle)) * 180) / Math.PI + 360) % 360;
+        btn.textContent = "Demo Simulation: ON";
+        badge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400 live-dot"></span> Demo Simulation Mode`;
+
+        demoIntervalId = setInterval(() => {
+          const course = coursesById[activeCourseId];
+          if (!course || !course.pylons || course.pylons.length < 2) return;
+          const pts = course.pylons;
+          const seg = demoTick % pts.length;
+          const next = (seg + 1) % pts.length;
+          const frac = (demoTick % 10) / 10;
+          const lat = pts[seg].lat + (pts[next].lat - pts[seg].lat) * frac;
+          const lon = pts[seg].lon + (pts[next].lon - pts[seg].lon) * frac;
+          const hdg = (Math.atan2(pts[next].lon - pts[seg].lon, pts[next].lat - pts[seg].lat) * 180) / Math.PI;
           upsertPilotTelemetry({
             pilot_name: "demo_racer",
-            aircraft_title: "Extra 330LT",
+            aircraft_title: "Extra 330LT (Demo)",
             lat,
             lon,
-            alt: 2950,
-            heading
+            alt: 2890,
+            heading: (hdg + 360) % 360
           });
-        }, 250);
+          demoTick++;
+        }, 500);
       } else {
-        if (demoTimer) clearInterval(demoTimer);
-        demoTimer = null;
-        if (aircraftMarkers["demo_racer"] && aircraftLayerGroup) {
-          aircraftLayerGroup.removeLayer(aircraftMarkers["demo_racer"]);
+        btn.textContent = "Demo Simulation: OFF";
+        if (demoIntervalId) {
+          clearInterval(demoIntervalId);
+          demoIntervalId = null;
         }
-        delete aircraftMarkers["demo_racer"];
-        delete activePilots["demo_racer"];
-        updateActivePilotCount();
-        connectLiveSupabase();
+        clearAllPilotsFromMap();
+        badge.className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300";
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 live-dot"></span> Live Supabase Stream`;
       }
     }
 
-    // -------------------------------------------------------------------------
-    // SUPABASE CONFIG, REALTIME STREAM & DISCORD AUTH
-    // -------------------------------------------------------------------------
-    function getStoredSupabaseConfig() {
-      return {
-        url: localStorage.getItem("pylongp_supabase_url") || DEFAULT_SUPABASE_URL,
-        key: localStorage.getItem("pylongp_supabase_key") || DEFAULT_SUPABASE_KEY
-      };
-    }
+    function renderSidebarEvents() {
+      const container = document.getElementById("sidebarEventsList");
+      if (!container) return;
 
-    function openConfigModal() {
-      const cfg = getStoredSupabaseConfig();
-      document.getElementById("supabaseUrlInput").value = cfg.url;
-      document.getElementById("supabaseKeyInput").value = cfg.key === DEFAULT_SUPABASE_KEY ? "" : cfg.key;
-      const modal = document.getElementById("configModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeConfigModal() {
-      const modal = document.getElementById("configModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function saveSupabaseConfig() {
-      const url = document.getElementById("supabaseUrlInput").value.trim() || DEFAULT_SUPABASE_URL;
-      const key = document.getElementById("supabaseKeyInput").value.trim();
-      localStorage.setItem("pylongp_supabase_url", url);
-      if (key) {
-        localStorage.setItem("pylongp_supabase_key", key);
+      if (!sidebarEvents || sidebarEvents.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-950/60 p-5 text-center text-xs text-gray-400">
+            No events found in database yet. Click <strong class="text-white">+ Host</strong> to create one.
+          </div>
+        `;
+        return;
       }
-      closeConfigModal();
-      connectLiveSupabase();
+
+      container.innerHTML = sidebarEvents.map(ev => {
+        const isLive = ev.status === "LIVE";
+        const isOfficial = ev.event_type === "OFFICIAL";
+        const statusPill = isLive
+          ? `<span class="inline-flex items-center gap-1 rounded bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>`
+          : ev.status === "COMPLETED"
+            ? `<span class="rounded bg-gray-800 px-2 py-0.5 font-mono text-[10px] font-bold text-gray-400">COMPLETED</span>`
+            : `<span class="rounded bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">UPCOMING</span>`;
+
+        const typePill = isOfficial
+          ? `<span class="rounded bg-rose-500/20 border border-rose-500/40 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">OFFICIAL</span>`
+          : `<span class="rounded bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-300">${escapeHtml(ev.event_type)}</span>`;
+
+        return `
+          <a href="event.html?id=${encodeURIComponent(ev.id)}" class="block rounded-xl border ${isOfficial ? "border-rose-500/30 bg-gradient-to-r from-rose-950/20 to-gray-950/80" : "border-gray-800 bg-gray-950/70"} p-3.5 hover:border-gray-600 transition-all">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              ${typePill}
+              ${statusPill}
+            </div>
+            <div class="font-display text-sm font-black uppercase text-white leading-snug">
+              ${escapeHtml(ev.title)}
+            </div>
+            <div class="mt-1 font-mono text-[11px] text-gray-400">
+              ${escapeHtml((ev.course_id || "KMHV").toUpperCase())} &bull; ${escapeHtml(ev.race_class || "Aerobatic Class")}
+            </div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    async function loadCoursesFromSupabase() {
+      if (!supabaseClient) return;
+      const { data: courses } = await supabaseClient
+        .from("courses")
+        .select("*")
+        .order("name", { ascending: true });
+
+      const { data: pylons } = await supabaseClient
+        .from("course_pylons")
+        .select("*")
+        .order("sequence_order", { ascending: true });
+
+      const selector = document.getElementById("courseSelector");
+      if (Array.isArray(courses) && courses.length > 0) {
+        coursesById = {};
+        courses.forEach(c => {
+          coursesById[c.id] = {
+            ...c,
+            pylons: (pylons || []).filter(p => p.course_id === c.id)
+          };
+        });
+
+        selector.innerHTML = courses
+          .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icao)} — ${escapeHtml(c.name)}</option>`)
+          .join("");
+
+        activeCourseId = courses[0].id;
+        renderCourseOnMap(activeCourseId);
+      } else {
+        selector.innerHTML = `<option value="">No Courses in DB</option>`;
+        document.getElementById("courseMetaBadge").textContent = "No courses in database";
+      }
+    }
+
+    async function loadEventsFromSupabase() {
+      if (!supabaseClient) return;
+      const { data: evRows } = await supabaseClient
+        .from("race_events")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      sidebarEvents = Array.isArray(evRows) ? evRows : [];
+      renderSidebarEvents();
     }
 
     async function connectLiveSupabase() {
       const statusBadge = document.getElementById("connectionStatusBadge");
-      const { url, key } = getStoredSupabaseConfig();
-
-      if (!key || key === DEFAULT_SUPABASE_KEY) {
-        if (statusBadge && !demoMode) {
-          statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300";
-          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> Set Supabase Key in API Config`;
-        }
-        return;
-      }
 
       try {
-        supabaseClient = window.supabase.createClient(url, key);
-
-        // Check Discord OAuth session & Pilot Profile
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        currentAuthUser = session?.user || null;
-        if (currentAuthUser) {
-          const { data: pilot } = await supabaseClient
-            .from("pilots")
-            .select("pilot_callsign, race_number, is_race_official")
-            .eq("user_id", currentAuthUser.id)
-            .maybeSingle();
-
-          currentPilotProfile = pilot || null;
-          if (pilot?.pilot_callsign) {
-            const num = String(pilot.race_number ?? "").padStart(2, "0");
-            document.getElementById("discordAuthBtnText").textContent = `#${num} ${pilot.pilot_callsign}`;
-          } else {
-            document.getElementById("discordAuthBtnText").textContent = "Set Callsign";
-          }
-
-          if (pilot?.is_race_official) {
-            const airbossLink = document.getElementById("airbossNavLink");
-            airbossLink.classList.remove("hidden");
-            airbossLink.classList.add("inline-flex");
-          }
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          throw new Error("Supabase SDK failed to load from CDN.");
         }
 
-        // Load courses and pylons
-        const { data: coursesData } = await supabaseClient
-          .from("courses")
-          .select("*")
-          .order("name", { ascending: true });
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        const selector = document.getElementById("courseSelector");
-        if (coursesData && coursesData.length > 0) {
-          const { data: pylonsData } = await supabaseClient
-            .from("course_pylons")
-            .select("*")
-            .order("sequence_order", { ascending: true });
+        await Promise.all([
+          loadCoursesFromSupabase(),
+          loadEventsFromSupabase()
+        ]);
 
-          const nextCourses = {};
-          coursesData.forEach(c => {
-            nextCourses[c.id] = {
-              ...c,
-              pylons: (pylonsData || []).filter(p => p.course_id === c.id)
-            };
-          });
-          coursesMap = nextCourses;
+        // Load initial live_telemetry rows
+        const { data: initialTelemetry } = await supabaseClient
+          .from("live_telemetry")
+          .select("*");
 
-          selector.innerHTML = coursesData
-            .map(c => `<option value="${c.id}">${escapeHtml(c.icao)} — ${escapeHtml(c.name)}</option>`)
-            .join("");
-
-          activeCourseId = coursesData[0].id;
-          renderCourseOnMap(activeCourseId);
-        } else {
-          selector.innerHTML = `<option value="">No courses in DB</option>`;
-          document.getElementById("courseMetaBadge").textContent = "No courses loaded from DB";
+        if (Array.isArray(initialTelemetry)) {
+          initialTelemetry.forEach(row => upsertPilotTelemetry(row));
         }
 
-        // Load events for sidebar
-        await fetchLiveEventsFromSupabase();
-
-        // Load initial live telemetry rows
-        const { data: liveRows } = await supabaseClient.from("live_telemetry").select("*");
-        if (Array.isArray(liveRows)) {
-          liveRows.forEach(r => upsertPilotTelemetry(r));
-        }
-
-        // Subscribe to Supabase Realtime updates on live_telemetry
-        if (realtimeChannel) {
-          await supabaseClient.removeChannel(realtimeChannel);
-        }
-        realtimeChannel = supabaseClient
-          .channel("live_telemetry_stream")
+        // Subscribe to Realtime telemetry & race_events changes
+        supabaseClient
+          .channel("pylongp-hub-live")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "live_telemetry" },
             payload => {
-              if (payload.new) {
+              if (!demoMode && payload.new) {
                 upsertPilotTelemetry(payload.new);
               }
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "race_events" },
+            () => {
+              loadEventsFromSupabase();
             }
           )
           .subscribe();
 
         if (statusBadge && !demoMode) {
           statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300";
-          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 live-dot"></span> Live Supabase Telemetry Connected`;
+          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 live-dot"></span> Live Supabase Stream`;
+        }
+
+        // Check Discord OAuth session & Pilot Profile (isolated so auth errors never break the live map)
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (session?.user) {
+            await syncLoggedInUser(session.user);
+          }
+
+          supabaseClient.auth.onAuthStateChange(async (_event, sessionObj) => {
+            if (sessionObj?.user) {
+              await syncLoggedInUser(sessionObj.user);
+            } else {
+              currentAuthUser = null;
+              currentPilotProfile = null;
+              updateAuthUI();
+            }
+          });
+        } catch (authErr) {
+          console.warn("Auth session check warning:", authErr);
         }
       } catch (err) {
         console.error("Supabase connection error:", err);
         if (statusBadge && !demoMode) {
           statusBadge.className = "inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-300";
-          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400"></span> Connection Error — Check API Config`;
+          statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400"></span> Connection Error`;
         }
       }
     }
 
-    function openPilotProfileModal() {
-      const modal = document.getElementById("pilotProfileModal");
-      if (!modal) return;
-      document.getElementById("pilotProfileDiscordInfo").textContent = currentAuthUser
-        ? `Signed in as ${currentAuthUser.user_metadata?.full_name || currentAuthUser.email || "Discord Pilot"}`
-        : "Connected via Discord";
-      document.getElementById("profileCallsignInput").value = currentPilotProfile?.pilot_callsign || "";
-      document.getElementById("profileRaceNumberInput").value = currentPilotProfile?.race_number ?? "";
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    async function syncLoggedInUser(user) {
+      currentAuthUser = user;
+      const { data: pilot } = await supabaseClient
+        .from("pilots")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!pilot) {
+        const discordName =
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          user.email?.split("@")[0] ||
+          "pilot";
+        const baseCallsign = discordName.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16) || "pilot";
+        const uniqueSuffix = user.id.slice(0, 4);
+
+        // Try clean callsign first; fall back to callsign + short ID if taken
+        let { data: inserted, error: insertErr } = await supabaseClient
+          .from("pilots")
+          .insert({
+            user_id: user.id,
+            discord_username: discordName,
+            pilot_callsign: baseCallsign
+          })
+          .select()
+          .maybeSingle();
+
+        if (insertErr) {
+          const fallbackRes = await supabaseClient
+            .from("pilots")
+            .insert({
+              user_id: user.id,
+              discord_username: discordName,
+              pilot_callsign: `${baseCallsign}_${uniqueSuffix}`
+            })
+            .select()
+            .maybeSingle();
+          inserted = fallbackRes.data;
+        }
+
+        currentPilotProfile = inserted || { pilot_callsign: baseCallsign, is_race_official: false };
+      } else {
+        currentPilotProfile = pilot;
+      }
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const btnText = document.getElementById("discordAuthBtnText");
+      const airbossLink = document.getElementById("airbossNavLink");
+
+      if (currentAuthUser && currentPilotProfile) {
+        const numTag = currentPilotProfile.race_number
+          ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} `
+          : "";
+        btnText.textContent = `${numTag}${currentPilotProfile.pilot_callsign}`;
+
+        if (currentPilotProfile.is_race_official) {
+          airbossLink.classList.remove("hidden");
+          airbossLink.classList.add("inline-flex");
+        } else {
+          airbossLink.classList.add("hidden");
+          airbossLink.classList.remove("inline-flex");
+        }
+      } else {
+        btnText.textContent = "Pilot Login";
+        airbossLink.classList.add("hidden");
+        airbossLink.classList.remove("inline-flex");
+      }
+    }
+
+    async function handleDiscordAuthClick() {
+      if (!supabaseClient) return;
+      if (currentAuthUser) {
+        document.getElementById("pilotProfileDiscordInfo").textContent =
+          `Signed in: ${currentPilotProfile?.discord_username || currentAuthUser.email}`;
+        document.getElementById("profileCallsignInput").value = currentPilotProfile?.pilot_callsign || "";
+        document.getElementById("profileRaceNumberInput").value = currentPilotProfile?.race_number || "";
+        document.getElementById("profileSaveFeedback").classList.add("hidden");
+        const modal = document.getElementById("pilotProfileModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        return;
+      }
+
+      await supabaseClient.auth.signInWithOAuth({
+        provider: "discord",
+        options: { redirectTo: window.location.href }
+      });
     }
 
     function closePilotProfileModal() {
       const modal = document.getElementById("pilotProfileModal");
-      if (!modal) return;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
     async function savePilotProfile() {
+      if (!supabaseClient || !currentAuthUser) return;
+      const callsign = document.getElementById("profileCallsignInput").value.trim().toLowerCase();
+      const raceNumRaw = document.getElementById("profileRaceNumberInput").value.trim();
+      const raceNum = raceNumRaw ? parseInt(raceNumRaw, 10) : null;
       const feedback = document.getElementById("profileSaveFeedback");
-      const callsign = document.getElementById("profileCallsignInput")?.value.trim() || "";
-      const raceNumRaw = parseInt(document.getElementById("profileRaceNumberInput")?.value || "", 10);
 
-      if (!supabaseClient || !currentAuthUser) {
-        feedback.textContent = "Sign in with Discord first before saving your pilot profile.";
+      if (!callsign) {
+        feedback.textContent = "Callsign is required.";
         feedback.classList.remove("hidden");
         return;
       }
 
-      if (!callsign || Number.isNaN(raceNumRaw) || raceNumRaw < 1 || raceNumRaw > 99) {
-        feedback.textContent = "Enter a valid pilot callsign and race number between 1 and 99.";
-        feedback.classList.remove("hidden");
-        return;
-      }
-
-      try {
-        const { error } = await supabaseClient
-          .from("pilots")
-          .upsert({
-            user_id: currentAuthUser.id,
-            discord_username: currentAuthUser.user_metadata?.full_name || currentAuthUser.user_metadata?.name || callsign,
-            pilot_callsign: callsign,
-            race_number: raceNumRaw
-          }, { onConflict: "user_id" });
-
-        if (error) {
-          feedback.textContent = error.message;
-          feedback.classList.remove("hidden");
-          return;
-        }
-
-        currentPilotProfile = {
-          ...(currentPilotProfile || {}),
+      const { data, error } = await supabaseClient
+        .from("pilots")
+        .upsert({
+          user_id: currentAuthUser.id,
+          discord_username: currentPilotProfile?.discord_username || callsign,
           pilot_callsign: callsign,
-          race_number: raceNumRaw
-        };
-        document.getElementById("discordAuthBtnText").textContent = `#${String(raceNumRaw).padStart(2, "0")} ${callsign}`;
-        feedback.classList.add("hidden");
-        closePilotProfileModal();
-      } catch (err) {
-        feedback.textContent = err.message || "Failed to save profile.";
-        feedback.classList.remove("hidden");
-      }
-    }
+          race_number: Number.isFinite(raceNum) ? raceNum : null
+        })
+        .select()
+        .maybeSingle();
 
-    async function signOutPilot() {
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
+      if (error) {
+        feedback.textContent = `Save failed: ${error.message}`;
+        feedback.classList.remove("hidden");
+        return;
       }
-      currentAuthUser = null;
-      currentPilotProfile = null;
-      document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
-      document.getElementById("airbossNavLink")?.classList.add("hidden");
+
+      currentPilotProfile = data || currentPilotProfile;
+      updateAuthUI();
       closePilotProfileModal();
     }
 
-    async function handleDiscordAuthClick() {
-      if (!supabaseClient) {
-        openConfigModal();
-        return;
-      }
-      if (currentAuthUser) {
-        openPilotProfileModal();
-        return;
-      }
-      await supabaseClient.auth.signInWithOAuth({
-        provider: "discord",
-        options: {
-          redirectTo: window.location.href
-        }
-      });
+    async function signOutPilot() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      currentAuthUser = null;
+      currentPilotProfile = null;
+      updateAuthUI();
+      closePilotProfileModal();
     }
 
-    // Boot Application (Always connects to Supabase DB first; Demo mode is manual only)
     window.addEventListener("DOMContentLoaded", () => {
-      renderSidebarEvents();
       initMap();
-      setInterval(pruneStalePilots, 3000);
-
-      demoMode = false;
-      updateModeBadges();
       connectLiveSupabase();
     });
   </script>
