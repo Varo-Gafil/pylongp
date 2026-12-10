@@ -1,25 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <title>PylonGP — Live Air Racing Telemetry &amp; Series Hub</title>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PylonGP — Live Air Racing Telemetry &amp; Series Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
-  ></script>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
@@ -47,12 +35,7 @@
     };
   </script>
   <style>
-    body {
-      background-color: #07090d;
-      color: #f8fafc;
-      font-family: "Inter", system-ui, sans-serif;
-    }
-
+    body { background-color: #07090d; color: #f8fafc; font-family: "Inter", system-ui, sans-serif; }
     .carbon-bg {
       background-color: #090c11;
       background-image:
@@ -65,184 +48,83 @@
       background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
       background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
     }
-
-    .brand-wordmark {
-      font-family: "Exo 2", sans-serif;
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: -0.03em;
-      line-height: 1;
-    }
-
-    #liveTelemetryMap {
-      height: 500px;
-      width: 100%;
-      z-index: 1;
-    }
-
-    .pylon-marker {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
-      border-radius: 9999px;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      font-weight: 700;
-      border: 2px solid #ffffff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-      transform: translate(-50%, -50%);
-    }
-
-    .aircraft-marker {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
-      border-radius: 9999px;
-      background: rgba(14, 19, 27, 0.92);
-      border: 1.5px solid #38bdf8;
-      color: #f8fafc;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      font-weight: 700;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
-      transform: translate(-50%, -50%);
-      white-space: nowrap;
-    }
+    .brand-wordmark { font-family: "Exo 2", sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.03em; line-height: 1; }
+    .touch-btn { min-height: 48px; touch-action: manipulation; }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    #liveTelemetryMap { height: 500px; width: 100%; z-index: 1; }
+    .pylon-marker { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 9999px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.55); transform: translate(-50%, -50%); }
+    .aircraft-marker { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 9999px; background: rgba(14,19,27,.92); border: 1.5px solid #38bdf8; color: #f8fafc; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.65); transform: translate(-50%, -50%); white-space: nowrap; }
   </style>
 </head>
 <body class="carbon-bg min-h-screen text-slate-100 antialiased">
-  <!-- Top Navigation -->
   <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-4">
         <a href="index.html" class="flex items-center gap-2.5">
-          <img
-            src="logo-badge.png"
-            alt="PylonGP"
-            class="h-10 w-auto rounded-full object-contain"
-            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
-          />
-          <span
-            id="headerBadgeFallback"
-            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow"
-          >
+          <img src="logo-badge.png" alt="PylonGP" class="h-10 w-auto rounded-full object-contain" onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');" />
+          <span id="headerBadgeFallback" class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow">
             P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
           </span>
         </a>
+        
       </div>
-
-      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 md:flex">
-        <a href="index.html" class="text-white">Live Map</a>
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
+        <a href="index.html" class="font-semibold text-white">Live Map</a>
         <a href="events.html" class="transition hover:text-white">Events</a>
         <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
-        <a href="#official-series" class="transition hover:text-white">Official Series</a>
-        <a
-          href="airboss.html"
-          id="airbossNavLink"
-          class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
-        >
-          Airboss
-        </a>
-        <a
-          href="admin.html"
-          id="adminNavLink"
-          class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
-        >
-          Admin
-        </a>
+        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
+        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">Airboss</a>
+        <a href="admin.html" id="adminNavLink" class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">Admin</a>
       </nav>
-
       <div class="flex items-center gap-2.5">
-        <button
-          id="discordAuthBtn"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
-        >
+        <button id="discordAuthBtn" type="button" class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
           <span id="discordAuthLabel">Pilot Login</span>
         </button>
       </div>
     </div>
   </header>
-
   <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-    <!-- Announcement Banner -->
-    <div
-      id="announcementBanner"
-      class="mb-6 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-center font-mono text-xs font-semibold text-amber-200"
-    ></div>
+    <div id="announcementBanner" class="mb-6 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-center font-mono text-xs font-semibold text-amber-200"></div>
 
-    <!-- Compact Hero Strip -->
     <section class="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-gp-border bg-gp-card/90 p-5 sm:flex-row sm:items-center">
       <div>
         <div class="inline-flex items-center gap-2 rounded-full border border-gp-red/40 bg-gp-red/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-rose-300">
-          <span class="h-2 w-2 rounded-full bg-gp-red"></span>
-          Low-Altitude Circuit Air Racing
+          <span class="h-2 w-2 rounded-full bg-gp-red"></span> Low-Altitude Circuit Air Racing
         </div>
         <h1 class="mt-2 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
           P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span> Live Broadcast &amp; Race Grid
         </h1>
       </div>
-
       <div class="flex flex-wrap items-center gap-3">
-        <a
-          href="events.html"
-          class="rounded-xl bg-gp-red px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-rose-500"
-        >
-          Browse Events
-        </a>
-        <a
-          href="classes.html"
-          class="rounded-xl border border-gp-border bg-gp-bg px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-sky-400"
-        >
-          Classes &amp; BoP
-        </a>
+        <a href="events.html" class="rounded-xl bg-gp-red px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-rose-500">Browse Events</a>
+        <a href="classes.html" class="rounded-xl border border-gp-border bg-gp-bg px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-sky-400">Classes &amp; BoP</a>
       </div>
     </section>
 
-    <!-- Primary Split: Live Telemetry Map + Live & Upcoming Events Sidebar -->
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div class="lg:col-span-8">
         <div class="overflow-hidden rounded-2xl border border-gp-border bg-gp-card shadow-2xl">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gp-border bg-gp-surface/95 px-4 py-3">
             <div>
-              <h2 id="activeCourseTitle" class="font-display text-base font-extrabold uppercase tracking-wide text-white">
-                KMHV Aerobatic Circuit (KMHV)
-              </h2>
-              <p id="activeCourseMeta" class="font-mono text-xs text-slate-400">
-                8 Pylons • Pylon 0 Start/Finish • Live Telemetry Stream
-              </p>
+              <h2 id="activeCourseTitle" class="font-display text-base font-extrabold uppercase tracking-wide text-white">KMHV Aerobatic Circuit (KMHV)</h2>
+              <p id="activeCourseMeta" class="font-mono text-xs text-slate-400">8 Pylons • Pylon 0 Start/Finish • Live Telemetry Stream</p>
             </div>
             <div class="flex items-center gap-3 font-mono text-xs">
-              <span id="liveAircraftCount" class="rounded bg-sky-500/15 px-2.5 py-1 text-sky-300">
-                0 Aircraft Live
-              </span>
-              <span id="telemetryStreamStatus" class="text-emerald-300">
-                ● Live Stream
-              </span>
+              <span id="liveAircraftCount" class="rounded bg-sky-500/15 px-2.5 py-1 text-sky-300">0 Aircraft Live</span>
+              <span id="telemetryStreamStatus" class="text-emerald-300">● Live Stream</span>
             </div>
           </div>
-
           <div id="liveTelemetryMap"></div>
-
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gp-border bg-gp-surface/80 px-4 py-2.5 text-xs text-slate-400">
             <div class="flex flex-wrap items-center gap-4">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-full bg-gp-red"></span> Pylon 0 (Start/Finish)
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span> Course Pylons
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Live Aircraft
-              </span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-gp-red"></span> Pylon 0 (Start/Finish)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span> Course Pylons</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Live Aircraft</span>
             </div>
-            <div id="liveTelemetryTicker" class="font-mono text-[11px] text-slate-300">
-              Waiting for aircraft telemetry...
-            </div>
+            <div id="liveTelemetryTicker" class="font-mono text-[11px] text-slate-300">Waiting for aircraft telemetry...</div>
           </div>
         </div>
       </div>
@@ -251,95 +133,46 @@
         <div class="flex h-full flex-col rounded-2xl border border-gp-border bg-gp-card p-5 shadow-2xl">
           <div class="flex items-center justify-between border-b border-gp-border pb-3">
             <div>
-              <h2 class="font-display text-base font-extrabold uppercase tracking-wide text-white">
-                Live &amp; Upcoming Events
-              </h2>
+              <h2 class="font-display text-base font-extrabold uppercase tracking-wide text-white">Live &amp; Upcoming Events</h2>
               <p class="text-xs text-slate-400">Select any event for full details &amp; grid</p>
             </div>
-            <a href="events.html" class="font-mono text-xs font-semibold text-sky-400 hover:text-sky-300">
-              All →
-            </a>
+            <a href="events.html" class="font-mono text-xs font-semibold text-sky-400 hover:text-sky-300">All →</a>
           </div>
-
           <div id="sidebarEventsList" class="mt-4 flex-1 space-y-3">
-            <div class="rounded-xl border border-gp-border/70 bg-gp-bg/70 p-4 text-center text-xs text-slate-400">
-              Loading events from Supabase...
-            </div>
+            <div class="rounded-xl border border-gp-border/70 bg-gp-bg/70 p-4 text-center text-xs text-slate-400">Loading events from Supabase...</div>
           </div>
-
           <div class="mt-4 border-t border-gp-border pt-4">
-            <a
-              href="events.html"
-              class="block w-full rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/20"
-            >
-              + Host or Schedule Event
-            </a>
+            <a href="events.html#create" class="block w-full rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/20">+ Host or Schedule Event</a>
           </div>
         </div>
       </aside>
     </section>
 
-    <!-- Dedicated Official Series Section -->
     <section id="official-series" class="mt-10 rounded-3xl border border-gp-border bg-gp-card/95 p-6 shadow-2xl sm:p-8">
       <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         <div class="lg:col-span-7">
-          <span class="font-mono text-xs font-bold uppercase tracking-widest text-gp-red">
-            Championship Series
-          </span>
-          <h2 class="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
-            The Official P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span> Series
-          </h2>
-          <p class="mt-3 text-sm leading-relaxed text-slate-300">
-            Compete in structured rounds featuring qualifying, multi-pilot heats, and our 7+1 Bronze, Silver, and Gold finals ladder—balanced across aircraft with Balance of Performance (BoP) ballast and guided by Virtual Airboss race control.
-          </p>
-
+          <span class="font-mono text-xs font-bold uppercase tracking-widest text-gp-red">Championship Series</span>
+          <h2 class="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">The Official P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span> Series</h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300">Compete in structured rounds featuring qualifying, multi-pilot heats, and our 7+1 Bronze, Silver, and Gold finals ladder—balanced across aircraft with Balance of Performance (BoP) ballast and guided by Virtual Airboss race control.</p>
           <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5">
-              <div class="font-mono text-xs font-bold uppercase text-sky-300">Heats &amp; 7+1 Finals</div>
-              <p class="mt-1 text-xs text-slate-400">Top 7 advance per tier with Slot 8 earned from the tier below.</p>
-            </div>
-            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5">
-              <div class="font-mono text-xs font-bold uppercase text-amber-300">All-Class BoP</div>
-              <p class="mt-1 text-xs text-slate-400">Ballast and homologation rules keep aircraft competitive.</p>
-            </div>
-            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5">
-              <div class="font-mono text-xs font-bold uppercase text-emerald-300">Airboss Control</div>
-              <p class="mt-1 text-xs text-slate-400">Grid staging, flag calls, and clean pattern releases.</p>
-            </div>
+            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5"><div class="font-mono text-xs font-bold uppercase text-sky-300">Heats &amp; 7+1 Finals</div><p class="mt-1 text-xs text-slate-400">Top 7 advance per tier with Slot 8 earned from the tier below.</p></div>
+            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5"><div class="font-mono text-xs font-bold uppercase text-amber-300">All-Class BoP</div><p class="mt-1 text-xs text-slate-400">Ballast and homologation rules keep aircraft competitive.</p></div>
+            <div class="rounded-xl border border-gp-border bg-gp-bg/80 p-3.5"><div class="font-mono text-xs font-bold uppercase text-emerald-300">Airboss Control</div><p class="mt-1 text-xs text-slate-400">Grid staging, flag calls, and clean pattern releases.</p></div>
           </div>
         </div>
-
         <div class="flex flex-col items-center justify-center rounded-2xl border border-gp-border/80 bg-gp-surface/90 p-6 text-center lg:col-span-5">
-          <img
-            src="logo-emblem.png"
-            alt="PylonGP Official Emblem"
-            class="max-h-48 w-auto object-contain"
-            onerror="this.classList.add('hidden'); document.getElementById('emblemFallback').classList.remove('hidden');"
-          />
-          <div id="emblemFallback" class="brand-wordmark hidden text-4xl text-white">
-            P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span>
-          </div>
-          <p id="seasonLabelDisplay" class="mt-3 font-mono text-xs uppercase tracking-wider text-slate-400">
-            PylonGP Championship
-          </p>
+          <img src="logo-emblem.png" alt="PylonGP Official Emblem" class="max-h-48 w-auto object-contain" onerror="this.classList.add('hidden'); document.getElementById('emblemFallback').classList.remove('hidden');" />
+          <div id="emblemFallback" class="brand-wordmark hidden text-4xl text-white">P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span></div>
+          <p id="seasonLabelDisplay" class="mt-3 font-mono text-xs uppercase tracking-wider text-slate-400">PylonGP Championship</p>
         </div>
       </div>
     </section>
   </main>
-
-  <!-- Footer -->
   <footer class="mt-12 border-t border-gp-border/80 bg-gp-bg/90 py-6">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-400 sm:flex-row sm:px-6">
       <div class="flex items-center gap-3">
-        <img
-          src="logo-wordmark.png"
-          alt="PylonGP"
-          class="h-6 w-auto object-contain"
-          onerror="this.classList.add('hidden'); document.getElementById('footerWordmarkFallback').classList.remove('hidden');"
-        />
-        <span id="footerWordmarkFallback" class="brand-wordmark hidden text-base text-white">
-          P<span class="text-[0.84em]">ylon</span><span class="text-gp-red">GP</span>
-        </span>
+        <img src="logo-wordmark.png" alt="PylonGP" class="h-6 w-auto object-contain" onerror="this.classList.add('hidden'); document.getElementById('footerWordmarkFallback').classList.remove('hidden');" />
+        <span id="footerWordmarkFallback" class="brand-wordmark hidden text-base text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
         <span>• Low-Altitude Circuit Air Racing</span>
       </div>
       <div class="flex items-center gap-5">
@@ -349,10 +182,90 @@
       </div>
     </div>
   </footer>
-
   <script>
     const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    let currentUser = null;
+    let currentPilotProfile = null;
+
+    function escapeHtml(v) {
+      return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getEventTimestamp(ev) {
+      return ev?.scheduled_start_utc || ev?.start_time_utc || ev?.created_at || null;
+    }
+
+    function formatEventDate(ev) {
+      const raw = typeof ev === "string" ? ev : getEventTimestamp(ev);
+      if (!raw) return "Open / Ad-Hoc";
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? "Schedule TBA" : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function syncPilotSession(session) {
+      currentUser = session?.user || null;
+      currentPilotProfile = null;
+      const labelEl = document.getElementById("discordAuthLabel");
+      const airbossEl = document.getElementById("airbossNavLink");
+      const adminEl = document.getElementById("adminNavLink");
+
+      if (!currentUser || !supabaseClient) {
+        if (labelEl) labelEl.textContent = "Pilot Login";
+        if (airbossEl && !airbossEl.dataset.keepVisible) airbossEl.classList.add("hidden");
+        if (adminEl && !adminEl.dataset.keepVisible) adminEl.classList.add("hidden");
+        if (typeof onPilotSessionUpdated === "function") await onPilotSessionUpdated();
+        return;
+      }
+
+      try {
+        const { data: profile } = await supabaseClient
+          .from("pilots")
+          .select("*")
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+        currentPilotProfile = profile || null;
+      } catch (_err) {
+        currentPilotProfile = null;
+      }
+
+      const display = currentPilotProfile?.callsign
+        ? `${currentPilotProfile.race_number ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} ` : ""}${currentPilotProfile.callsign}`
+        : currentUser.user_metadata?.full_name || "Pilot";
+      if (labelEl) labelEl.textContent = display;
+
+      if (currentPilotProfile?.is_race_official) {
+        if (airbossEl) airbossEl.classList.remove("hidden");
+        if (adminEl) adminEl.classList.remove("hidden");
+      }
+      if (typeof onPilotSessionUpdated === "function") await onPilotSessionUpdated();
+    }
+
+    async function initSharedAuth() {
+      const authBtn = document.getElementById("discordAuthBtn");
+      if (authBtn) {
+        authBtn.addEventListener("click", async () => {
+          if (!supabaseClient) return;
+          if (currentUser) {
+            if (confirm("Sign out of PylonGP?")) {
+              await supabaseClient.auth.signOut();
+            }
+            return;
+          }
+          await supabaseClient.auth.signInWithOAuth({
+            provider: "discord",
+            options: { redirectTo: window.location.href }
+          });
+        });
+      }
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      await syncPilotSession(session);
+      supabaseClient.auth.onAuthStateChange((_ev, nextSession) => {
+        syncPilotSession(nextSession);
+      });
+    }
 
     const KMHV_DEFAULT_PYLONS = [
       { sequence_order: 0, label: "Pylon 0 (Start/Finish)", lat: 35.058556543, lon: -118.146907501 },
@@ -365,128 +278,81 @@
       { sequence_order: 7, label: "Pylon 7", lat: 35.062874853, lon: -118.151995039 }
     ];
 
-    const supabaseClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-      : null;
-
     let telemetryMap = null;
     let pylonLayerGroup = null;
     let aircraftLayerGroup = null;
     const liveAircraftByKey = new Map();
-    let currentUser = null;
-    let currentPilotProfile = null;
-
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
 
     function initTelemetryMap() {
       if (!window.L || telemetryMap) return;
-
-      telemetryMap = L.map("liveTelemetryMap", {
-        center: [35.0595, -118.1435],
-        zoom: 14,
-        preferCanvas: true
-      });
-
-      L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        { attribution: "Tiles &copy; Esri", maxZoom: 19 }
-      ).addTo(telemetryMap);
-
+      telemetryMap = L.map("liveTelemetryMap", { center: [35.0595, -118.1435], zoom: 14, preferCanvas: true });
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 19 }).addTo(telemetryMap);
       pylonLayerGroup = L.layerGroup().addTo(telemetryMap);
       aircraftLayerGroup = L.layerGroup().addTo(telemetryMap);
-
       renderPylons("KMHV Aerobatic Circuit (KMHV)", KMHV_DEFAULT_PYLONS);
     }
 
     function renderPylons(titleText, pylons) {
       if (!telemetryMap || !pylonLayerGroup) return;
       pylonLayerGroup.clearLayers();
-
       const ordered = [...(pylons || [])].sort((a, b) => Number(a.sequence_order) - Number(b.sequence_order));
       document.getElementById("activeCourseTitle").textContent = titleText || "Race Circuit";
-      document.getElementById("activeCourseMeta").textContent =
-        `${ordered.length} Pylons • Pylon 0 Start/Finish • Live Telemetry Stream`;
-
+      document.getElementById("activeCourseMeta").textContent = `${ordered.length} Pylons • Pylon 0 Start/Finish • Live Telemetry Stream`;
       if (ordered.length === 0) return;
 
       const latLngs = ordered.map((p) => [Number(p.lat), Number(p.lon)]);
       const loopCoords = ordered.length > 2 ? [...latLngs, latLngs[0]] : latLngs;
-
-      L.polyline(loopCoords, {
-        color: "#38bdf8",
-        weight: 2.5,
-        opacity: 0.85,
-        dashArray: "6 4"
-      }).addTo(pylonLayerGroup);
+      L.polyline(loopCoords, { color: "#38bdf8", weight: 2.5, opacity: 0.85, dashArray: "6 4" }).addTo(pylonLayerGroup);
 
       ordered.forEach((p) => {
         const seq = Number(p.sequence_order);
-        const isStartFinish = seq === 0;
+        const isSF = seq === 0;
         const icon = L.divIcon({
           className: "",
-          html: `<div class="pylon-marker" style="background:${isStartFinish ? "#e11d48" : "#0ea5e9"};color:#fff;">${escapeHtml(seq)}</div>`,
+          html: `<div class="pylon-marker" style="background:${isSF ? "#e11d48" : "#0ea5e9"};color:#fff;">${escapeHtml(seq)}</div>`,
           iconSize: [24, 24],
           iconAnchor: [12, 12]
         });
-
         L.marker([Number(p.lat), Number(p.lon)], { icon })
           .bindPopup(`<strong>${escapeHtml(p.label || `Pylon ${seq}`)}</strong><br/>${Number(p.lat).toFixed(6)}, ${Number(p.lon).toFixed(6)}`)
           .addTo(pylonLayerGroup);
       });
-
       const bounds = L.latLngBounds(latLngs);
-      if (bounds.isValid()) {
-        telemetryMap.fitBounds(bounds.pad(0.16));
-      }
+      if (bounds.isValid()) telemetryMap.fitBounds(bounds.pad(0.16));
     }
 
     function renderAircraftMarkers() {
       if (!telemetryMap || !aircraftLayerGroup) return;
       aircraftLayerGroup.clearLayers();
-
       const entries = Array.from(liveAircraftByKey.values());
       document.getElementById("liveAircraftCount").textContent = `${entries.length} Aircraft Live`;
-
       if (entries.length === 0) {
         document.getElementById("liveTelemetryTicker").textContent = "Waiting for aircraft telemetry...";
         return;
       }
-
       entries.forEach((row) => {
         const lat = Number(row.lat ?? row.latitude);
         const lon = Number(row.lon ?? row.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-
-        const callsign = row.callsign || row.pilot_name || "Pilot";
-        const altFt = Math.round(Number(row.altitude_ft ?? row.alt_ft ?? 0));
+        const callsign = row.pilot_name || row.callsign || "Pilot";
+        const altFt = Math.round(Number(row.alt ?? row.altitude_ft ?? 0));
         const speedKt = Math.round(Number(row.ground_speed_kts ?? row.speed_kts ?? 0));
-
         const icon = L.divIcon({
           className: "",
           html: `<div class="aircraft-marker"><span>✈</span><span>${escapeHtml(callsign)}</span><span class="text-sky-300">${altFt}ft</span></div>`,
           iconSize: [120, 28],
           iconAnchor: [60, 14]
         });
-
-        L.marker([lat, lon], { icon })
-          .bindPopup(`<strong>${escapeHtml(callsign)}</strong><br/>Alt: ${altFt} ft • GS: ${speedKt} kt`)
-          .addTo(aircraftLayerGroup);
+        L.marker([lat, lon], { icon }).bindPopup(`<strong>${escapeHtml(callsign)}</strong><br/>Alt: ${altFt} ft • GS: ${speedKt} kt`).addTo(aircraftLayerGroup);
       });
-
       const lead = entries[0];
       document.getElementById("liveTelemetryTicker").textContent =
-        `Active: ${lead.callsign || lead.pilot_name || "Pilot"} • ${Math.round(Number(lead.ground_speed_kts ?? lead.speed_kts ?? 0))} kt • ${Math.round(Number(lead.altitude_ft ?? lead.alt_ft ?? 0))} ft`;
+        `Active: ${lead.pilot_name || lead.callsign || "Pilot"} • ${Math.round(Number(lead.alt ?? lead.altitude_ft ?? 0))} ft`;
     }
 
     function upsertTelemetryRow(row) {
       if (!row) return;
-      const key = row.pilot_id || row.callsign || row.id;
+      const key = row.pilot_name || row.pilot_id || row.callsign || row.id;
       if (!key) return;
       liveAircraftByKey.set(key, row);
       renderAircraftMarkers();
@@ -498,173 +364,72 @@
         const { data: courses } = await supabaseClient.from("courses").select("*").limit(5);
         const primary = Array.isArray(courses) && courses.length > 0 ? courses[0] : null;
         const courseId = primary?.id || "kmhv_aero_1";
-
-        const { data: pylons } = await supabaseClient
-          .from("course_pylons")
-          .select("*")
-          .eq("course_id", courseId)
-          .order("sequence_order", { ascending: true });
-
-        if (Array.isArray(pylons) && pylons.length > 0) {
-          renderPylons(primary?.name || courseId, pylons);
-        }
-      } catch (_err) {
-        // Keep KMHV fallback pylons if table is still being initialized
-      }
+        const { data: pylons } = await supabaseClient.from("course_pylons").select("*").eq("course_id", courseId).order("sequence_order", { ascending: true });
+        if (Array.isArray(pylons) && pylons.length > 0) renderPylons(primary?.name || courseId, pylons);
+      } catch (_e) {}
     }
 
     async function loadSidebarEvents() {
       const container = document.getElementById("sidebarEventsList");
-      if (!supabaseClient) {
-        container.innerHTML = `<div class="rounded-xl border border-gp-border/70 bg-gp-bg/70 p-4 text-center text-xs text-slate-400">Supabase client unavailable.</div>`;
-        return;
-      }
-
-      const { data, error } = await supabaseClient
-        .from("race_events")
-        .select("*")
-        .neq("status", "COMPLETED")
-        .order("start_time_utc", { ascending: true })
-        .limit(6);
-
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient.from("race_events").select("*").neq("status", "COMPLETED").limit(12);
       if (error) {
         container.innerHTML = `<div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200">Unable to load events: ${escapeHtml(error.message)}</div>`;
         return;
       }
-
-      const list = Array.isArray(data) ? data : [];
+      const list = (data || []).sort((a, b) => new Date(getEventTimestamp(a) || 0) - new Date(getEventTimestamp(b) || 0)).slice(0, 6);
       if (list.length === 0) {
         container.innerHTML = `<div class="rounded-xl border border-gp-border/70 bg-gp-bg/70 p-4 text-center text-xs text-slate-400">No live or upcoming events scheduled yet.</div>`;
         return;
       }
-
-      container.innerHTML = list
-        .map((ev) => {
-          const isLive = String(ev.status || "").toUpperCase() === "LIVE";
-          return `
-            <a
-              href="event.html?id=${encodeURIComponent(ev.id)}"
-              class="block rounded-xl border ${isLive ? "border-gp-red/50 bg-gp-red/10" : "border-gp-border bg-gp-bg/80"} p-3.5 transition hover:border-sky-400"
-            >
-              <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
-                <span class="font-bold uppercase ${isLive ? "text-rose-300" : "text-sky-300"}">
-                  ${isLive ? "● LIVE" : escapeHtml(ev.status || "UPCOMING")}
-                </span>
-                <span class="text-slate-400">${escapeHtml(ev.event_type || "EVENT")}</span>
-              </div>
-              <div class="mt-1 font-display text-sm font-bold text-white">
-                ${escapeHtml(ev.title || ev.id)}
-              </div>
-              <div class="mt-0.5 font-mono text-[11px] text-slate-400">
-                ${escapeHtml(ev.course_id || "")} ${ev.race_class ? `• ${escapeHtml(ev.race_class)}` : ""}
-              </div>
-            </a>
-          `;
-        })
-        .join("");
+      container.innerHTML = list.map((ev) => {
+        const isLive = String(ev.status || "").toUpperCase() === "LIVE";
+        return `<a href="event.html?id=${encodeURIComponent(ev.id)}" class="block rounded-xl border ${isLive ? "border-gp-red/50 bg-gp-red/10" : "border-gp-border bg-gp-bg/80"} p-3.5 transition hover:border-sky-400">
+          <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+            <span class="font-bold uppercase ${isLive ? "text-rose-300" : "text-sky-300"}">${isLive ? "● LIVE" : escapeHtml(ev.status || "UPCOMING")}</span>
+            <span class="text-slate-400">${escapeHtml(ev.event_type || "EVENT")}</span>
+          </div>
+          <div class="mt-1 font-display text-sm font-bold text-white">${escapeHtml(ev.title || ev.id)}</div>
+          <div class="mt-0.5 font-mono text-[11px] text-slate-400">${escapeHtml(ev.course_id || "")} ${ev.race_class ? `• ${escapeHtml(ev.race_class)}` : ""}</div>
+        </a>`;
+      }).join("");
     }
 
     async function loadSiteSettings() {
       if (!supabaseClient) return;
       try {
-        const { data } = await supabaseClient.from("site_settings").select("*").limit(1).maybeSingle();
-        if (!data) return;
-
-        if (data.season_label) {
-          document.getElementById("seasonLabelDisplay").textContent = data.season_label;
-        }
-        if (data.announcement_banner) {
+        const { data } = await supabaseClient.from("site_settings").select("*");
+        if (!Array.isArray(data)) return;
+        const map = Object.fromEntries(data.map((r) => [r.setting_key, r.setting_value]));
+        if (map.active_season_label) document.getElementById("seasonLabelDisplay").textContent = map.active_season_label;
+        if (map.site_announcement_banner) {
           const banner = document.getElementById("announcementBanner");
-          banner.textContent = data.announcement_banner;
+          banner.textContent = map.site_announcement_banner;
           banner.classList.remove("hidden");
         }
-      } catch (_err) {
-        // Ignore if site_settings is not yet populated
-      }
+      } catch (_e) {}
     }
 
     async function subscribeLiveTelemetry() {
       if (!supabaseClient) return;
       try {
         const { data } = await supabaseClient.from("live_telemetry").select("*").limit(25);
-        if (Array.isArray(data)) {
-          data.forEach(upsertTelemetryRow);
-        }
-
-        supabaseClient
-          .channel("public:live_telemetry")
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "live_telemetry" },
-            (payload) => {
-              if (payload.new) upsertTelemetryRow(payload.new);
-            }
-          )
+        if (Array.isArray(data)) data.forEach(upsertTelemetryRow);
+        supabaseClient.channel("public:live_telemetry")
+          .on("postgres_changes", { event: "*", schema: "public", table: "live_telemetry" }, (payload) => {
+            if (payload.new) upsertTelemetryRow(payload.new);
+          })
           .subscribe((status) => {
             const el = document.getElementById("telemetryStreamStatus");
-            if (!el) return;
-            el.textContent = status === "SUBSCRIBED" ? "● Live Stream" : `● ${status}`;
+            if (el) el.textContent = status === "SUBSCRIBED" ? "● Live Stream" : `● ${status}`;
           });
-      } catch (_err) {
-        // Ignore if live_telemetry is not active yet
-      }
-    }
-
-    async function syncPilotSession(session) {
-      currentUser = session?.user || null;
-      currentPilotProfile = null;
-
-      if (!currentUser || !supabaseClient) {
-        document.getElementById("discordAuthLabel").textContent = "Pilot Login";
-        document.getElementById("airbossNavLink").classList.add("hidden");
-        document.getElementById("adminNavLink").classList.add("hidden");
-        return;
-      }
-
-      const { data: profile } = await supabaseClient
-        .from("pilots")
-        .select("*")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
-
-      currentPilotProfile = profile || null;
-      const label = currentPilotProfile?.callsign
-        ? `${currentPilotProfile.race_number ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} ` : ""}${currentPilotProfile.callsign}`
-        : currentUser.user_metadata?.full_name || "Pilot";
-      document.getElementById("discordAuthLabel").textContent = label;
-
-      if (currentPilotProfile?.is_race_official) {
-        document.getElementById("airbossNavLink").classList.remove("hidden");
-        document.getElementById("adminNavLink").classList.remove("hidden");
-      }
+      } catch (_e) {}
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
       initTelemetryMap();
-
-      document.getElementById("discordAuthBtn").addEventListener("click", async () => {
-        if (!supabaseClient) return;
-        await supabaseClient.auth.signInWithOAuth({
-          provider: "discord",
-          options: { redirectTo: window.location.href }
-        });
-      });
-
-      if (supabaseClient) {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        await syncPilotSession(session);
-
-        supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
-          syncPilotSession(nextSession);
-        });
-      }
-
-      await Promise.all([
-        loadCoursesAndPylons(),
-        loadSidebarEvents(),
-        loadSiteSettings(),
-        subscribeLiveTelemetry()
-      ]);
+      await initSharedAuth();
+      await Promise.all([loadCoursesAndPylons(), loadSidebarEvents(), loadSiteSettings(), subscribeLiveTelemetry()]);
     });
   </script>
 </body>
