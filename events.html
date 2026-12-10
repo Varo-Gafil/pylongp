@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<html lang="en<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -411,7 +410,12 @@
         .replace(/"/g, "&quot;");
     }
 
-    function formatEventDate(isoString) {
+    function getEventTimestamp(ev) {
+      return ev.scheduled_start_utc || ev.start_time_utc || ev.created_at || null;
+    }
+
+    function formatEventDate(ev) {
+      const isoString = typeof ev === "string" ? ev : getEventTimestamp(ev);
       if (!isoString) return "Open / Ad-Hoc";
       const dt = new Date(isoString);
       if (Number.isNaN(dt.getTime())) return "Schedule TBA";
@@ -464,7 +468,7 @@
                 ${buildTypeBadge(ev.event_type)}
                 ${buildStatusBadge(ev.status)}
               </div>
-              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(formatEventDate(ev.start_time_utc))}</span>
+              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(formatEventDate(ev))}</span>
             </div>
 
             <h3 class="mt-3 font-display text-lg font-extrabold text-white transition group-hover:text-sky-300">
@@ -569,8 +573,7 @@
       const [eventsRes, entriesRes] = await Promise.all([
         supabaseClient
           .from("race_events")
-          .select("*")
-          .order("start_time_utc", { ascending: true }),
+          .select("*"),
         supabaseClient
           .from("heat_entries")
           .select("event_id")
@@ -596,7 +599,11 @@
         });
       }
 
-      allEvents = eventsRes.data || [];
+      allEvents = (eventsRes.data || []).sort((a, b) => {
+        const ta = new Date(getEventTimestamp(a) || 0).getTime();
+        const tb = new Date(getEventTimestamp(b) || 0).getTime();
+        return ta - tb;
+      });
       renderEventsDirectory();
     }
 
@@ -605,7 +612,7 @@
       const { data } = await supabaseClient
         .from("pilots")
         .select("*")
-        .eq("auth_user_id", user.id)
+        .eq("user_id", user.id)
         .maybeSingle();
 
       currentPilotProfile = data || null;
@@ -703,7 +710,7 @@
         status: isAdHoc ? "LIVE" : "UPCOMING",
         course_id: courseId,
         race_class: raceClass,
-        start_time_utc: startIso,
+        scheduled_start_utc: startIso,
         max_pilots_per_heat: maxHeatSize,
         laps_per_heat: lapsPerHeat,
         description,
@@ -767,114 +774,3 @@
   </script>
 </body>
 </html>
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PylonGP — Events Directory &amp; Race Organizer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ["Inter", "system-ui", "sans-serif"],
-            display: ["'Exo 2'", "Inter", "sans-serif"],
-            mono: ["'JetBrains Mono'", "monospace"]
-          },
-          colors: {
-            gp: {
-              bg: "#07090d",
-              surface: "#0e131b",
-              card: "#131924",
-              border: "#222c3d",
-              red: "#e11d48",
-              blue: "#0ea5e9",
-              amber: "#f59e0b",
-              emerald: "#10b981"
-            }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    body {
-      background-color: #07090d;
-      color: #f8fafc;
-      font-family: "Inter", system-ui, sans-serif;
-    }
-
-    .carbon-bg {
-      background-color: #090c11;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
-        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
-        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
-        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
-        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
-      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
-      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
-    }
-
-    .brand-wordmark {
-      font-family: "Exo 2", sans-serif;
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: -0.03em;
-      line-height: 1;
-    }
-  </style>
-</head>
-<body class="carbon-bg min-h-screen text-slate-100 antialiased">
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-4">
-        <a href="index.html" class="group flex items-center gap-2.5">
-          <img
-            src="logo-badge.png"
-            alt="PylonGP"
-            class="h-10 w-auto rounded-full object-contain"
-            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
-          />
-          <span
-            id="headerBadgeFallback"
-            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow"
-          >
-            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
-          </span>
-        </a>
-        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-slate-400 md:inline">
-          Events &amp; Race Calendar
-        </span>
-      </div>
-
-      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
-        <a href="index.html" class="transition hover:text-white">Live Map</a>
-        <a href="events.html" class="font-semibold text-white">Events</a>
-        <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
-        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
-        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
-          Airboss
-        </a>
-        <a href="admin.html" id="adminNavLink" class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
-          Admin
-        </a>
-      </nav>
-
-      <div class="flex items-center gap-2.5">
-        <button
-          id="discordAuthBtn"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
-        >
-          <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0
