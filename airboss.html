@@ -1,802 +1,506 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PylonGP Airboss | Race Control Console</title>
-
-  <!-- Google Fonts: Exo 2, Inter, JetBrains Mono -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PylonGP — Virtual Airboss &amp; Race Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['"Exo 2"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["'Exo 2'", "Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
           },
           colors: {
             gp: {
-              red: '#E11D48',
-              redHover: '#BE123C',
-              carbon: '#080B10',
-              panel: '#111622',
-              accent: '#38BDF8',
+              bg: "#07090d",
+              surface: "#0e131b",
+              card: "#131924",
+              border: "#222c3d",
+              red: "#e11d48",
+              blue: "#0ea5e9",
+              amber: "#f59e0b",
+              emerald: "#10b981"
             }
           }
         }
       }
     };
   </script>
-
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
     body {
-      background-color: #080B10;
+      background-color: #07090d;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
       touch-action: manipulation;
     }
+
+    .carbon-bg {
+      background-color: #090c11;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    .brand-wordmark {
+      font-family: "Exo 2", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
     .touch-btn {
       min-height: 48px;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
-    body.kneeboard-mode .kb-hide {
+
+    body.kneeboard-mode .kneeboard-hide {
       display: none !important;
     }
-    body.kneeboard-mode .kb-compact-pad {
-      padding: 0.65rem !important;
+
+    body.kneeboard-mode .kb-pad {
+      padding: 0.75rem !important;
     }
   </style>
 </head>
-<body class="text-gray-100 antialiased selection:bg-gp-red selection:text-white">
-
-  <!-- TOP RACE CONTROL BAR (Tablet & Kneeboard Friendly) -->
-  <header class="sticky top-0 z-40 border-b border-gray-800 bg-[#0B0E14]/95 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
+<body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
       <div class="flex items-center gap-3">
-        <a href="index.html" class="touch-btn inline-flex items-center gap-1.5 rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300 hover:text-white">
-          &larr; <span class="kb-hide">Public Hub</span>
+        <a href="index.html" class="flex items-center gap-2.5">
+          <img
+            src="logo-badge.png"
+            alt="PylonGP"
+            class="h-9 w-auto rounded-full object-contain"
+            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
+          />
+          <span
+            id="headerBadgeFallback"
+            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3 py-1 text-lg text-white"
+          >
+            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+          </span>
         </a>
-        <img src="logo-badge.png" alt="PylonGP" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-display text-lg sm:text-xl font-black italic tracking-tight text-white">
-              P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span> <span class="text-amber-400">AIRBOSS</span>
-            </span>
-              <span id="accessRoleBadge" class="rounded-md bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                VERIFYING ACCESS...
-              </span>
-            </div>
-            <p id="airbossEventSubtitle" class="text-[11px] text-gray-400 font-mono kb-hide">123.45 MHz VHF &bull; "RACE ##" STANDARDIZED CALLOUTS</p>
-          </div>
+
+        <div class="kneeboard-hide flex items-center gap-2 border-l border-gp-border pl-3">
+          <span class="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-amber-300">
+            Airboss Console
+          </span>
+          <a href="index.html" class="text-xs font-medium text-slate-300 hover:text-white">Live Map</a>
+          <a href="events.html" class="text-xs font-medium text-slate-300 hover:text-white">Events</a>
+          <a id="eventDetailBackLink" href="events.html" class="text-xs font-medium text-sky-400 hover:text-sky-300">
+            Event Page
+          </a>
+          <a href="admin.html" class="text-xs font-medium text-rose-300 hover:text-rose-200">
+            Admin
+          </a>
         </div>
       </div>
 
-      <!-- Tablet / Kneeboard View Controls -->
-      <div class="flex items-center gap-2">
-        <select id="eventSelector" onchange="switchControlledEvent(this.value)" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 font-mono text-xs font-bold text-gray-200">
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          id="headerEventSelect"
+          aria-label="Select Event to Control"
+          class="touch-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+        >
           <option value="">Loading Events...</option>
         </select>
-        <button onclick="toggleKneeboardMode()" id="kbModeBtn" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300">
-          Kneeboard View: OFF
+
+        <button
+          id="kneeboardToggleBtn"
+          type="button"
+          class="touch-btn rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-mono text-xs font-bold text-sky-200 transition hover:bg-sky-500/25"
+        >
+          Kneeboard: OFF
         </button>
-        <button onclick="resetAirbossSession()" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300 hover:text-white">
-          &#8634; Reset
-        </button>
+
+        <span id="officialStatusBadge" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-300">
+          Checking Auth...
+        </span>
       </div>
     </div>
   </header>
 
-  <!-- PERMISSION LOCK OVERLAY -->
-  <div id="permissionGateScreen" class="mx-auto max-w-lg px-4 py-14 hidden">
-    <div class="rounded-2xl border border-rose-500/40 bg-[#111622] p-6 sm:p-8 text-center shadow-2xl">
-      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30 text-2xl">
-        &#128274;
-      </div>
-      <h1 class="font-display text-2xl font-black italic uppercase text-white">Airboss Clearance Required</h1>
-      <p id="gateReasonText" class="mt-2 text-sm text-gray-300 leading-relaxed">
-        This Race Control console is restricted to authenticated officials with <code class="text-amber-300">is_race_official = true</code> in Supabase.
-      </p>
-      <div class="mt-6 flex flex-col gap-3">
-        <button onclick="signInWithDiscord()" class="touch-btn w-full rounded-xl bg-[#5865F2] px-4 py-3 text-sm font-bold text-white hover:bg-[#4752C4]">
-          Sign In with Discord
-        </button>
-        <button onclick="unlockPreviewMode()" class="touch-btn w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-bold text-amber-300 hover:bg-amber-500/20">
-          Enter Offline Preview Mode (Test Layout)
-        </button>
-        <a href="index.html" class="text-xs text-gray-400 hover:text-white mt-1">
-          Return to Public Race Hub
-        </a>
+  <!-- Access Gate / Notice Banner -->
+  <div id="authGateBanner" class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+    <div id="authGateCard" class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 id="authGateTitle" class="font-display text-lg font-extrabold text-amber-200">
+            Airboss Official Verification
+          </h1>
+          <p id="authGateMessage" class="mt-1 text-xs text-amber-100/85">
+            Verifying Discord session and <code class="font-mono">is_race_official</code> status in Supabase...
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="airbossLoginBtn"
+            type="button"
+            class="touch-btn rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-indigo-400"
+          >
+            Sign In with Discord
+          </button>
+          <button
+            id="enablePreviewBtn"
+            type="button"
+            class="touch-btn rounded-xl border border-amber-400/50 bg-gp-card px-4 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+          >
+            Test Console (Read/Local)
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- MAIN AIRBOSS CONSOLE -->
-  <main id="airbossConsoleMain" class="mx-auto max-w-7xl px-3 py-4 sm:px-5 sm:py-6 space-y-4 hidden">
+  <!-- Main Race Control Workspace -->
+  <main id="airbossConsoleMain" class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left / Primary Race Control Column (7 cols) -->
+      <div class="space-y-6 lg:col-span-7">
+        <!-- Active Event & Stage Control Card -->
+        <section class="kb-pad rounded-2xl border border-gp-border bg-gp-card p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="rounded bg-gp-red/20 px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-rose-300">
+                  Controlling Event
+                </span>
+                <span id="eventStatusTag" class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
+                  --
+                </span>
+              </div>
+              <h2 id="controlledEventTitle" class="mt-1.5 font-display text-xl font-extrabold text-white">
+                Select or Load a Race Event
+              </h2>
+              <p id="controlledEventMeta" class="font-mono text-xs text-slate-400">
+                Course: -- • Class: -- • Stage: --
+              </p>
+            </div>
 
-    <!-- 1. MASTER AUTOMATION & OVERRIDE BAR -->
-    <section class="rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <span class="font-mono text-[11px] font-bold uppercase text-amber-400">Master Race Control</span>
-          <h2 id="currentStageHeading" class="font-display text-lg sm:text-xl font-black italic uppercase text-white">
-            Stage 3: Heat 1 &mdash; Grid / Loiter Check-In
-          </h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <select id="eventSelectorInline" onchange="switchControlledEvent(this.value)" class="rounded-lg border border-amber-500/40 bg-gray-950 px-2.5 py-1.5 font-mono text-xs font-bold text-amber-200">
-            <option value="">Loading Events...</option>
-          </select>
-          <span id="autoStatusPill" class="rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-bold text-emerald-300">
-            AUTO: RUNNING
-          </span>
-          <span id="clearTimerPill" class="rounded-lg bg-gray-900 border border-gray-700 px-2.5 py-1 text-gray-300">
-            BUFFER: 60s
-          </span>
-        </div>
-      </div>
-
-      <!-- 4 Big Touch Override Buttons -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <button id="pauseResumeBtn" onclick="toggleAutomationPause()" class="touch-btn rounded-xl bg-amber-500 px-3 py-3 text-xs sm:text-sm font-black uppercase text-gray-950 shadow-lg hover:bg-amber-400">
-          &#9208; Pause Auto
-        </button>
-        <button onclick="forceAdvanceStage()" class="touch-btn rounded-xl bg-sky-600 px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-sky-500">
-          &#9197; Force Next Stage
-        </button>
-        <button onclick="releaseHoldingToStart()" class="touch-btn rounded-xl bg-emerald-600 px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-emerald-500">
-          &#128994; Call Holding &rarr; Line
-        </button>
-        <button onclick="triggerWaveOff()" class="touch-btn rounded-xl bg-gp-red px-3 py-3 text-xs sm:text-sm font-black uppercase text-white shadow-lg hover:bg-gp-redHover">
-          &#9888;&#65039; Wave-Off / Hold
-        </button>
-      </div>
-    </section>
-
-    <!-- 2. TWO-COLUMN TABLET / KNEEBOARD WORKSPACE -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-
-      <!-- LEFT 7 COLS: ACTIVE HEAT CHECK-IN & LINEUP CONTROLS -->
-      <section class="lg:col-span-7 rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3 mb-3">
             <div class="flex items-center gap-2">
-              <select id="heatSelector" onchange="switchActiveHeat()" class="touch-btn rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-xs sm:text-sm font-bold text-white">
-                <option value="HEAT_1">Heat 1 (8 Max)</option>
-                <option value="HEAT_2">Heat 2 (Pre-Staging)</option>
-                <option value="BRONZE">Bronze Final</option>
-                <option value="SILVER">Silver Final (7+1)</option>
-                <option value="GOLD">Gold Final (7+1)</option>
+              <select
+                id="panelEventSelect"
+                aria-label="Active Event"
+                class="touch-btn rounded-xl border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+              >
+                <option value="">-- Choose Event --</option>
               </select>
-              <button onclick="toggleStartType()" id="startTypeBtn" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 font-mono text-xs font-bold text-sky-300">
-                Start: STANDING GRID
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button onclick="verifyAllCheckedIn()" class="touch-btn rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-300">
-                &#10003; Verify All
-              </button>
-              <button onclick="swapTopSlots()" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-gray-300">
-                &#8645; Swap S1/S2
+              <button
+                id="refreshEventDataBtn"
+                type="button"
+                class="touch-btn rounded-xl border border-gp-border bg-gp-bg px-3.5 py-2 font-mono text-xs font-semibold text-slate-200 hover:border-sky-400"
+              >
+                ↻ Sync
               </button>
             </div>
           </div>
 
-          <div id="airbossPilotList" class="space-y-2">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- Overlapping Pre-Staging & Official Landing Bar -->
-        <div class="mt-4 rounded-xl border border-gray-800 bg-gray-950/80 p-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Stage Selector & Master Overrides -->
+          <div class="mt-4 space-y-4">
             <div>
-              <div class="text-xs font-bold text-white">Overlapping Flow: Next Group Holding &amp; Official Landing Gate</div>
-              <div class="text-[11px] text-gray-400">Finishing pilots must land for official time while next heat stages in holding zone.</div>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="emitRadioPreset('WHITE_FLAG')" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-white hover:border-sky-400">
-                &#127987;&#65039; White Flag + Stage Next
-              </button>
-              <button onclick="emitRadioPreset('CHECKERED')" class="touch-btn rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-xs font-bold text-amber-300 hover:border-amber-400">
-                &#127937; Checkered &rarr; Pattern
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT 5 COLS: DIRECT "RACE ##" RADIO DISPATCH & VHF LOG -->
-      <section class="lg:col-span-5 rounded-2xl border border-gray-800 bg-[#111622] p-4 kb-compact-pad shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3 mb-3">
-            <div>
-              <h3 class="font-display text-base sm:text-lg font-black uppercase text-white">Direct Pilot Radio ("Race ##")</h3>
-              <p class="text-[11px] text-gray-400">100% Free Browser Neural Voice + VHF Squelch</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="testNaturalVoice()" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20">
-                &#128266; Test Voice
-              </button>
-              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
-                <input id="voicePreviewToggle" type="checkbox" checked class="h-4 w-4 rounded accent-sky-500" />
-                VHF Audio
+              <label for="stageSelect" class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
+                Current Race Stage
               </label>
+              <div class="mt-1.5 flex flex-wrap gap-2">
+                <select
+                  id="stageSelect"
+                  class="touch-btn flex-1 rounded-xl border border-gp-border bg-gp-bg px-3.5 py-2 font-mono text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+                ></select>
+                <button
+                  id="advanceStageBtn"
+                  type="button"
+                  class="touch-btn rounded-xl bg-emerald-500 px-4 py-2 font-mono text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+                >
+                  Advance Stage →
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <button
+                id="togglePauseBtn"
+                type="button"
+                class="touch-btn rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 font-mono text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                ⏸ Hold / Pause
+              </button>
+              <button
+                id="startModeToggleBtn"
+                type="button"
+                class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 font-mono text-xs font-bold text-sky-200 transition hover:bg-sky-500/25"
+              >
+                Mode: STANDING
+              </button>
+              <button
+                id="waveOffBtn"
+                type="button"
+                class="touch-btn rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-2 font-mono text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
+              >
+                ⚑ Wave-Off / Hold
+              </button>
+              <button
+                id="landingClearBtn"
+                type="button"
+                class="touch-btn rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                ✓ Landing Clear
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Heat Roster & Grid Check-In Card -->
+        <section class="kb-pad rounded-2xl border border-gp-border bg-gp-card p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-3">
+            <div>
+              <h3 class="font-display text-base font-bold uppercase tracking-wider text-white">
+                Heat Lineup &amp; Runway / Loiter Check-In
+              </h3>
+              <p class="text-xs text-slate-400">
+                Click a pilot to toggle check-in status or issue a direct call
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" id="heatTabs">
+              <button data-heat="HEAT_1" type="button" class="heat-tab rounded-lg bg-sky-500 px-3 py-1.5 font-mono text-xs font-bold text-slate-950">Heat 1</button>
+              <button data-heat="HEAT_2" type="button" class="heat-tab rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 font-mono text-xs font-semibold text-slate-300">Heat 2</button>
+              <button data-heat="BRONZE" type="button" class="heat-tab rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 font-mono text-xs font-semibold text-amber-300">Bronze</button>
+              <button data-heat="SILVER" type="button" class="heat-tab rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 font-mono text-xs font-semibold text-slate-200">Silver</button>
+              <button data-heat="GOLD" type="button" class="heat-tab rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 font-mono text-xs font-semibold text-yellow-300">Gold</button>
             </div>
           </div>
 
-          <!-- Free Natural Voice Selector -->
-          <div class="mb-3">
-            <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Natural Voice Profile (Free Local / Edge Neural)</label>
-            <select id="voiceProfileSelect" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-1.5 font-mono text-[11px] text-gray-200">
-              <option value="">Auto-Select Best Natural Voice</option>
-            </select>
+          <div id="heatRosterList" class="mt-4 space-y-2">
+            <div class="rounded-xl border border-gp-border/70 bg-gp-bg/60 p-4 text-center text-xs text-slate-400">
+              Select an event to inspect heat entries.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right / VHF Radio & Voice Dispatch Column (5 cols) -->
+      <div class="space-y-6 lg:col-span-5">
+        <!-- Radio Callout & Neural Voice Card -->
+        <section class="kb-pad rounded-2xl border border-gp-border bg-gp-card p-5 shadow-xl">
+          <div class="flex items-center justify-between border-b border-gp-border pb-3">
+            <div>
+              <h3 class="font-display text-base font-bold uppercase tracking-wider text-white">
+                Airboss VHF Dispatch &amp; Voice
+              </h3>
+              <p class="text-xs text-slate-400">
+                Web Speech neural synthesis + VHF squelch
+              </p>
+            </div>
+            <label class="inline-flex cursor-pointer items-center gap-2 font-mono text-xs text-slate-300">
+              <input id="voiceEnabledCheckbox" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
+              <span>TTS Audio</span>
+            </label>
           </div>
 
-          <!-- Target Race Number Selector -->
-          <div class="mb-3">
-            <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">Target Aircraft</label>
-            <div id="raceNumberPad" class="flex flex-wrap gap-1.5">
-              <!-- Populated by JS -->
+          <div class="mt-4 space-y-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="voiceProfileSelect" class="block font-mono text-[11px] font-bold uppercase text-slate-400">
+                  Browser Voice Profile
+                </label>
+                <select
+                  id="voiceProfileSelect"
+                  class="touch-btn mt-1 w-full rounded-xl border border-gp-border bg-gp-bg px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="">Default System Voice</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="directRaceNumInput" class="block font-mono text-[11px] font-bold uppercase text-slate-400">
+                  Target Race # (01–99)
+                </label>
+                <input
+                  id="directRaceNumInput"
+                  type="number"
+                  min="1"
+                  max="99"
+                  value="7"
+                  class="touch-btn mt-1 w-full rounded-xl border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button data-preset="SLOTS" type="button" class="radio-preset touch-btn rounded-xl border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs font-semibold text-slate-200 hover:border-sky-400">
+                Call to Slots
+              </button>
+              <button data-preset="WHITE_FLAG" type="button" class="radio-preset touch-btn rounded-xl border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs font-semibold text-white hover:border-white">
+                White Flag (1 Lap)
+              </button>
+              <button data-preset="CHECKERED" type="button" class="radio-preset touch-btn rounded-xl border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs font-semibold text-emerald-300 hover:border-emerald-400">
+                Checkered &amp; Pattern
+              </button>
+              <button data-preset="DIRECT_ORDER" type="button" class="radio-preset touch-btn rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 font-mono text-xs font-bold text-amber-200 hover:bg-amber-500/25">
+                Direct "Race ##" Call
+              </button>
+            </div>
+
+            <div class="flex gap-2">
+              <input
+                id="customRadioTextInput"
+                type="text"
+                placeholder="Type custom Airboss callout..."
+                class="touch-btn flex-1 rounded-xl border border-gp-border bg-gp-bg px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                id="transmitCustomBtn"
+                type="button"
+                class="touch-btn rounded-xl bg-amber-500 px-4 py-2 font-mono text-xs font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Transmit
+              </button>
             </div>
           </div>
 
-          <!-- One-Tap Direct Pilot Radio Commands -->
-          <div class="grid grid-cols-2 gap-2 mb-4">
-            <button onclick="sendDirectOrder('HOLDING')" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2.5 text-left text-xs font-bold text-sky-200 hover:bg-sky-500/20">
-              &#128747; Move to Holding Area
-            </button>
-            <button onclick="sendDirectOrder('TAKE_SLOT')" class="touch-btn rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-left text-xs font-bold text-emerald-200 hover:bg-emerald-500/20">
-              &#128994; Cleared to Start Line
-            </button>
-            <button onclick="sendDirectOrder('LAND_PATTERN')" class="touch-btn rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-left text-xs font-bold text-amber-200 hover:bg-amber-500/20">
-              &#128748; Climb Pattern &amp; Land
-            </button>
-            <button onclick="sendDirectOrder('BALLAST')" class="touch-btn rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-left text-xs font-bold text-rose-200 hover:bg-rose-500/20">
-              &#9878;&#65039; Check Added Ballast
-            </button>
+          <div id="radioLogFeed" class="mt-4 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-gp-border/80 bg-gp-bg/80 p-3 font-mono text-xs">
+            <div class="text-slate-500">Airboss VHF log ready.</div>
           </div>
-        </div>
-
-        <!-- Live Radio Transmission Log -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-mono text-[11px] font-bold uppercase text-gray-400">VHF Transmission Log</span>
-            <span class="font-mono text-[10px] text-emerald-400">LIVE SYNC</span>
-          </div>
-          <div id="vhfLogContainer" class="h-44 overflow-y-auto rounded-xl border border-gray-800 bg-gray-950 p-3 font-mono text-xs space-y-2">
-          <div class="text-emerald-400">[AIRBOSS] Frequency active. Addressing aircraft by "Race ##" only.</div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </main>
 
   <script>
-    // =========================================================================
-    // 1. SUPABASE & PERMISSION GATE CONFIGURATION
-    // =========================================================================
     const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
-    let supabaseClient = null;
-    let isOfficialVerified = false;
-    let isPreviewMode = false;
-    let controlledEventId = new URLSearchParams(window.location.search).get("event") || "";
-    let allEvents = [];
-    let availableVoices = [];
-    let selectedVoiceUri = "";
 
     const STAGES = [
-      { code: "BALLAST_CHECK", label: "Stage 1: Pre-Session Ballast Check" },
-      { code: "QUALIFYING_10M", label: "Stage 2: 10-Minute Qualifying" },
-      { code: "HEAT_1_STAGING", label: "Stage 3: Heat 1 — Grid / Loiter Check-In" },
-      { code: "HEATS", label: "Stage 4: Heat 1 Active + Heat 2 Pre-Staging" },
-      { code: "BRONZE_FINAL", label: "Stage 5: Bronze Final (Seeds #15+)" },
-      { code: "SILVER_FINAL", label: "Stage 6: Silver Final (7 + Bronze #1)" },
-      { code: "GOLD_FINAL", label: "Stage 7: Gold Final (7 + Silver #1)" },
-      { code: "COMPLETED", label: "Stage 8: Event Completed" }
+      { code: "REGISTRATION", label: "Pilot Registration & Check-In" },
+      { code: "BALLAST_CHECK", label: "BoP & Ballast Scrutineering" },
+      { code: "QUALIFYING_10M", label: "10-Minute Qualifying" },
+      { code: "HEAT_1_ACTIVE", label: "Heat 1 Active" },
+      { code: "HEAT_2_ACTIVE", label: "Heat 2 Active" },
+      { code: "BRONZE_FINAL", label: "Bronze Final" },
+      { code: "SILVER_FINAL", label: "Silver Final" },
+      { code: "GOLD_FINAL", label: "Gold Championship Final" },
+      { code: "COMPLETE", label: "Event Complete" }
     ];
 
-    let stageIndex = 2;
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let currentUser = null;
+    let currentPilotProfile = null;
+    let previewUnlocked = false;
+    let eventsList = [];
+    let activeEvent = null;
+    let activeHeatCode = "HEAT_1";
+    let heatEntries = [];
     let isPaused = false;
-    let startType = "STANDING GRID";
-    let activeHeatKey = "HEAT_1";
-    let selectedRaceNum = null;
+    let startMode = "STANDING";
+    let availableVoices = [];
 
-    let heatsData = {
-      HEAT_1: [],
-      HEAT_2: [],
-      BRONZE: [],
-      SILVER: [],
-      GOLD: []
-    };
-
-    function populateNaturalVoices() {
-      if (!("speechSynthesis" in window)) return;
-      const sel = document.getElementById("voiceProfileSelect");
-      if (!sel) return;
-
-      const raw = window.speechSynthesis.getVoices() || [];
-      const english = raw.filter(v => (v.lang || "").toLowerCase().startsWith("en"));
-      if (english.length === 0) return;
-
-      const scoreVoice = v => {
-        const n = v.name.toLowerCase();
-        let s = 0;
-        if (n.includes("natural") || n.includes("neural") || n.includes("online")) s += 50;
-        if (n.includes("christopher") || n.includes("guy") || n.includes("aria") || n.includes("jenny") || n.includes("google")) s += 25;
-        if (n.includes("en-us") || v.lang === "en-US") s += 10;
-        return s;
-      };
-
-      availableVoices = [...english].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-      if (!selectedVoiceUri && availableVoices[0]) {
-        selectedVoiceUri = availableVoices[0].voiceURI;
-      }
-
-      sel.innerHTML = availableVoices
-        .map(v => {
-          const isNeural = /natural|neural|online/i.test(v.name);
-          return `<option value="${v.voiceURI}" ${v.voiceURI === selectedVoiceUri ? "selected" : ""}>${isNeural ? "★ NEURAL: " : ""}${v.name} (${v.lang})</option>`;
-        })
-        .join("");
-
-      sel.onchange = e => {
-        selectedVoiceUri = e.target.value;
-      };
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function playVhfClick() {
+    function playVhfSquelch(durationMs = 110) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(1150, ctx.currentTime);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.05);
-      } catch (_e) {}
-    }
-
-    function testNaturalVoice() {
-      transmitVhf("Race 7, Mojave Airboss radio check. Cleared to taxi into Grid Slot 1.");
-    }
-
-    async function loadEventsDropdown() {
-      if (!supabaseClient) return;
-      try {
-        const { data: evList } = await supabaseClient
-          .from("race_events")
-          .select("id, title, status")
-          .order("created_at", { ascending: true });
-
-        const selectors = [
-          document.getElementById("eventSelector"),
-          document.getElementById("eventSelectorInline")
-        ].filter(Boolean);
-
-        if (Array.isArray(evList) && evList.length > 0) {
-          allEvents = evList;
-          if (!controlledEventId || !evList.some(e => e.id === controlledEventId)) {
-            controlledEventId = evList[0].id;
-          }
-          const optionsHtml = evList
-            .map(ev => `<option value="${ev.id}" ${ev.id === controlledEventId ? "selected" : ""}>${ev.title} (${ev.status})</option>`)
-            .join("");
-          selectors.forEach(s => {
-            s.innerHTML = optionsHtml;
-          });
-        } else {
-          selectors.forEach(s => {
-            s.innerHTML = `<option value="">No Events in DB</option>`;
-          });
+        const bufferSize = Math.floor(ctx.sampleRate * (durationMs / 1000));
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.06;
         }
-      } catch (err) {
-        console.error("Failed to load events list:", err);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 1800;
+
+        noise.connect(filter);
+        filter.connect(ctx.destination);
+        noise.start();
+        setTimeout(() => ctx.close().catch(() => {}), durationMs + 50);
+      } catch (_err) {
+        // Ignore audio context restrictions
       }
     }
 
-    async function switchControlledEvent(newEventId) {
-      if (!newEventId) return;
-      controlledEventId = newEventId;
-      const url = new URL(window.location.href);
-      url.searchParams.set("event", newEventId);
-      window.history.replaceState({}, "", url.toString());
-      await loadHeatEntriesFromSupabase();
-    }
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const select = document.getElementById("voiceProfileSelect");
+      if (!select) return;
 
-    async function loadHeatEntriesFromSupabase() {
-      if (!supabaseClient) return;
-      try {
-        await loadEventsDropdown();
-        if (!controlledEventId) return;
-
-        const { data: evRow } = await supabaseClient
-          .from("race_events")
-          .select("*")
-          .eq("id", controlledEventId)
-          .maybeSingle();
-
-        if (evRow) {
-          startType = (evRow.start_mode || "").toUpperCase().includes("ROLLING")
-            ? "ROLLING LOITER"
-            : "STANDING GRID";
-          isPaused = Boolean(evRow.is_auto_paused);
-          const matchedStageIdx = STAGES.findIndex(s => s.code === evRow.current_stage);
-          if (matchedStageIdx >= 0) {
-            stageIndex = matchedStageIdx;
-          }
-
-          document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
-          document.getElementById("currentStageHeading").textContent = STAGES[stageIndex].label;
-          document.getElementById("airbossEventSubtitle").textContent =
-            `EVENT: ${evRow.title.toUpperCase()} • 123.45 MHz VHF • "RACE ##" CALLOUTS`;
-          syncPauseBadgeUI();
-        }
-
-        const { data: entries, error } = await supabaseClient
-          .from("heat_entries")
-          .select("*")
-          .eq("event_id", controlledEventId)
-          .order("slot_number", { ascending: true });
-
-        if (!error && Array.isArray(entries)) {
-          heatsData = { HEAT_1: [], HEAT_2: [], BRONZE: [], SILVER: [], GOLD: [] };
-          entries.forEach(e => {
-            const bucket = heatsData[e.heat_code] ? e.heat_code : "HEAT_1";
-            heatsData[bucket].push({
-              id: e.id,
-              slot: e.slot_number,
-              raceNum: e.race_number,
-              callsign: e.pilot_callsign,
-              aircraft: e.aircraft_name || "Extra 330LT",
-              ballastOk: Boolean(e.ballast_verified),
-              checkedIn: Boolean(e.checked_in)
-            });
-          });
-          renderRosterAndPad();
-        }
-      } catch (err) {
-        console.error("Failed to load heat_entries:", err);
-      }
-    }
-
-    async function persistEventStatePatch(patch) {
-      if (!supabaseClient || !isOfficialVerified || !controlledEventId) return;
-      try {
-        await supabaseClient
-          .from("race_events")
-          .update(patch)
-          .eq("id", controlledEventId);
-      } catch (err) {
-        console.error("Failed to persist event state:", err);
-      }
-    }
-
-    // =========================================================================
-    // 2. INITIALIZE AUTH & VERIFY is_race_official = true
-    // =========================================================================
-    async function initAirbossAccess() {
-      populateNaturalVoices();
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.onvoiceschanged = populateNaturalVoices;
-      }
-
-      try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-
-        if (!session?.user) {
-          showPermissionGate("You are not signed in. Please authenticate with an authorized Discord Race Official account.");
-          return;
-        }
-
-        const { data: pilot, error } = await supabaseClient
-          .from("pilots")
-          .select("pilot_callsign, race_number, is_race_official")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-
-        if (error || !pilot || !pilot.is_race_official) {
-          showPermissionGate(`Signed in as '${pilot?.pilot_callsign || session.user.email}', but Airboss permissions (is_race_official) are not enabled on this account.`);
-          return;
-        }
-
-        isOfficialVerified = true;
-        await loadHeatEntriesFromSupabase();
-        unlockConsole(`OFFICIAL: ${pilot.pilot_callsign.toUpperCase()}`);
-      } catch (err) {
-        showPermissionGate("Unable to verify Airboss credentials. Check your network or enter Offline Preview Mode.");
-      }
-    }
-
-    function showPermissionGate(reason) {
-      document.getElementById("accessRoleBadge").textContent = "LOCKED";
-      document.getElementById("gateReasonText").textContent = reason;
-      document.getElementById("permissionGateScreen").classList.remove("hidden");
-      document.getElementById("airbossConsoleMain").classList.add("hidden");
-    }
-
-    async function unlockPreviewMode() {
-      isPreviewMode = true;
-      await loadEventsDropdown();
-      unlockConsole("PREVIEW MODE (LOCAL)");
-    }
-
-    function unlockConsole(badgeLabel) {
-      document.getElementById("accessRoleBadge").textContent = badgeLabel;
-      document.getElementById("accessRoleBadge").className =
-        "rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300";
-      document.getElementById("permissionGateScreen").classList.add("hidden");
-      document.getElementById("airbossConsoleMain").classList.remove("hidden");
-      renderRosterAndPad();
-    }
-
-    async function signInWithDiscord() {
-      if (!supabaseClient) return;
-      await supabaseClient.auth.signInWithOAuth({
-        provider: "discord",
-        options: { redirectTo: window.location.href }
+      const sorted = [...availableVoices].sort((a, b) => {
+        const aScore = /natural|neural|online/i.test(a.name) ? -1 : 0;
+        const bScore = /natural|neural|online/i.test(b.name) ? -1 : 0;
+        return aScore - bScore || a.name.localeCompare(b.name);
       });
+
+      select.innerHTML = `<option value="">Default Browser Voice</option>` + sorted
+        .map((v, idx) => `<option value="${idx}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+        .join("");
     }
 
-    function renderRosterAndPad() {
-      const roster = heatsData[activeHeatKey] || [];
-      const listEl = document.getElementById("airbossPilotList");
-      const padEl = document.getElementById("raceNumberPad");
-
-      if (roster.length > 0 && !roster.some(p => p.raceNum === selectedRaceNum)) {
-        selectedRaceNum = roster[0].raceNum;
-      }
-
-      if (roster.length === 0) {
-        listEl.innerHTML = `
-          <div class="rounded-xl border border-dashed border-gray-800 bg-gray-950/60 p-6 text-center text-xs text-gray-400">
-            No pilots checked into ${activeHeatKey.replace("_", " ")} in Supabase <code class="text-gray-200">heat_entries</code> yet.
-          </div>
-        `;
-        padEl.innerHTML = `<span class="font-mono text-xs text-gray-500">No active aircraft in this heat</span>`;
-        return;
-      }
-
-      listEl.innerHTML = roster.map(p => `
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${p.checkedIn ? "border-emerald-500/40 bg-emerald-950/15" : "border-gray-800 bg-gray-950/70"} p-3">
-          <div class="flex items-center gap-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900 border border-gray-700 font-mono text-sm font-black text-amber-300">
-              #${String(p.raceNum).padStart(2, "0")}
-            </span>
-            <div>
-              <div class="text-sm font-bold text-white">
-                Slot ${p.slot} &bull; ${p.callsign}
-              </div>
-              <div class="font-mono text-[11px] text-gray-400">
-                ${p.aircraft} &bull; Ballast: <span class="${p.ballastOk ? "text-emerald-400" : "text-rose-400"}">${p.ballastOk ? "VERIFIED" : "CHECK REQ"}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button onclick="togglePilotCheckIn(${p.raceNum})" class="touch-btn rounded-xl px-3 py-2 text-xs font-bold ${p.checkedIn ? "bg-emerald-600 text-white" : "border border-gray-700 bg-gray-900 text-gray-300"}">
-              ${p.checkedIn ? "&#10003; In Position" : "Mark Checked-In"}
-            </button>
-            <button onclick="selectAndCallPilot(${p.raceNum})" class="touch-btn rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300">
-              &#127897;&#65039; Call
-            </button>
-          </div>
-        </div>
-      `).join("");
-
-      padEl.innerHTML = roster.map(p => {
-        const isSel = p.raceNum === selectedRaceNum;
-        return `
-          <button onclick="selectTargetRaceNum(${p.raceNum})" class="touch-btn rounded-xl px-3.5 py-2 font-mono text-xs font-black transition-all ${isSel ? "bg-amber-400 text-gray-950 shadow-md" : "border border-gray-700 bg-gray-900 text-gray-200"}">
-            Race ${String(p.raceNum).padStart(2, "0")}
-          </button>
-        `;
-      }).join("");
-    }
-
-    function selectTargetRaceNum(num) {
-      selectedRaceNum = num;
-      renderRosterAndPad();
-    }
-
-    function selectAndCallPilot(num) {
-      selectedRaceNum = num;
-      renderRosterAndPad();
-      const posText = startType === "STANDING GRID" ? "your assigned runway grid slot" : "the departure loiter zone";
-      transmitVhf(`Race ${num}, report position and check in at ${posText}.`);
-    }
-
-    async function togglePilotCheckIn(num) {
-      const roster = heatsData[activeHeatKey] || [];
-      const pilot = roster.find(p => p.raceNum === num);
-      if (!pilot) return;
-      pilot.checkedIn = !pilot.checkedIn;
-      renderRosterAndPad();
-
-      if (supabaseClient && isOfficialVerified && pilot.id) {
-        await supabaseClient
-          .from("heat_entries")
-          .update({ checked_in: pilot.checkedIn })
-          .eq("id", pilot.id);
-      }
-
-      if (pilot.checkedIn) {
-        const loc = startType === "STANDING GRID" ? `Grid Slot ${pilot.slot}` : "departure loiter area";
-        transmitVhf(`Race ${num}, check-in confirmed in ${loc}.`);
-      }
-    }
-
-    async function verifyAllCheckedIn() {
-      const roster = heatsData[activeHeatKey] || [];
-      roster.forEach(p => {
-        p.checkedIn = true;
-        p.ballastOk = true;
-      });
-      renderRosterAndPad();
-
-      if (supabaseClient && isOfficialVerified && controlledEventId) {
-        await supabaseClient
-          .from("heat_entries")
-          .update({ checked_in: true, ballast_verified: true })
-          .eq("event_id", controlledEventId)
-          .eq("heat_code", activeHeatKey);
-      }
-
-      transmitVhf(`All ${activeHeatKey.replace("_", " ")} aircraft verified and checked in. Stand by for start.`);
-    }
-
-    async function swapTopSlots() {
-      const roster = heatsData[activeHeatKey] || [];
-      if (roster.length < 2) return;
-      const temp = roster[0];
-      roster[0] = roster[1];
-      roster[1] = temp;
-      roster[0].slot = 1;
-      roster[1].slot = 2;
-      renderRosterAndPad();
-
-      if (supabaseClient && isOfficialVerified && roster[0].id && roster[1].id) {
-        await Promise.all([
-          supabaseClient.from("heat_entries").update({ slot_number: 1 }).eq("id", roster[0].id),
-          supabaseClient.from("heat_entries").update({ slot_number: 2 }).eq("id", roster[1].id)
-        ]);
-      }
-
-      transmitVhf(`Lineup update: Race ${roster[0].raceNum} takes Slot 1, Race ${roster[1].raceNum} takes Slot 2.`);
-    }
-
-    function switchActiveHeat() {
-      activeHeatKey = document.getElementById("heatSelector").value;
-      const roster = heatsData[activeHeatKey] || [];
-      selectedRaceNum = roster[0]?.raceNum || null;
-      renderRosterAndPad();
-    }
-
-    async function toggleStartType() {
-      startType = startType === "STANDING GRID" ? "ROLLING LOITER" : "STANDING GRID";
-      document.getElementById("startTypeBtn").textContent = `Start: ${startType}`;
-      await persistEventStatePatch({
-        start_mode: startType === "ROLLING LOITER" ? "Rolling Departure Loiter" : "Standing Runway Grid"
-      });
-      transmitVhf(`Start procedure set to ${startType}.`);
-    }
-
-    function syncPauseBadgeUI() {
-      const btn = document.getElementById("pauseResumeBtn");
-      const pill = document.getElementById("autoStatusPill");
-      if (isPaused) {
-        btn.textContent = "▶ Resume Auto";
-        pill.textContent = "AUTO: PAUSED BY OFFICIAL";
-        pill.className = "rounded-lg bg-rose-500/15 border border-rose-500/40 px-2.5 py-1 font-bold text-rose-300";
-      } else {
-        btn.textContent = "⏸ Pause Auto";
-        pill.textContent = "AUTO: RUNNING";
-        pill.className = "rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-bold text-emerald-300";
-      }
-    }
-
-    async function toggleAutomationPause() {
-      isPaused = !isPaused;
-      syncPauseBadgeUI();
-      await persistEventStatePatch({ is_auto_paused: isPaused });
-      if (isPaused) {
-        transmitVhf("Race Control hold: automated progression paused by Airboss.");
-      } else {
-        transmitVhf("Race Control active: automated progression resumed.");
-      }
-    }
-
-    async function forceAdvanceStage() {
-      stageIndex = (stageIndex + 1) % STAGES.length;
-      const nextStage = STAGES[stageIndex];
-      document.getElementById("currentStageHeading").textContent = nextStage.label;
-      await persistEventStatePatch({ current_stage: nextStage.code });
-      transmitVhf(`Advancing session to ${nextStage.label}.`);
-    }
-
-    function releaseHoldingToStart() {
-      transmitVhf("Runway clear. Holding group, taxi onto the start line and take your assigned slots now.");
-    }
-
-    function triggerWaveOff() {
-      isPaused = true;
-      syncPauseBadgeUI();
-      persistEventStatePatch({ is_auto_paused: true });
-      transmitVhf("Wave-off, wave-off! Abort start, hold field and maintain separation.");
-    }
-
-    function emitRadioPreset(preset) {
-      if (preset === "WHITE_FLAG") {
-        transmitVhf("White flag — one lap to go! Next heat, move into the pre-start holding area now.");
-      } else if (preset === "CHECKERED") {
-        transmitVhf("Checkered flag! Climb to pattern altitude and enter traffic to land for official times.");
-      }
-    }
-
-    function sendDirectOrder(orderType) {
-      const target = selectedRaceNum ? `Race ${selectedRaceNum}` : "All active aircraft";
-      const messages = {
-        HOLDING: `${target}, move into the pre-start holding area now.`,
-        TAKE_SLOT: `${target}, cleared onto the start line — take your grid slot.`,
-        LAND_PATTERN: `${target}, climb to pattern altitude and enter traffic to land.`,
-        BALLAST: `${target}, verify added Balance of Performance ballast weight before staging.`
-      };
-      transmitVhf(messages[orderType] || `${target}, stand by for Airboss instructions.`);
-    }
-
-    function transmitVhf(message) {
-      const logEl = document.getElementById("vhfLogContainer");
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    function appendRadioLog(text) {
+      const feed = document.getElementById("radioLogFeed");
+      if (!feed) return;
+      const stamp = new Date().toLocaleTimeString([], { hour12: false });
       const entry = document.createElement("div");
-      entry.className = "text-gray-200 border-l-2 border-amber-400 pl-2";
-      entry.innerHTML = `<span class="text-amber-400">[${now}]</span> ${message}`;
-      logEl.prepend(entry);
+      entry.className = "rounded-lg border border-gp-border/70 bg-gp-card/80 px-2.5 py-1.5 text-slate-200";
+      entry.innerHTML = `<span class="text-amber-400">[${stamp}]</span>${escapeHtml(text)}`;
+      feed.prepend(entry);
+    }
 
-      if (document.getElementById("voicePreviewToggle").checked && "speechSynthesis" in window) {
-        playVhfClick();
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(message);
-        const chosen = availableVoices.find(v => v.voiceURI === selectedVoiceUri);
-        if (chosen) utter.voice = chosen;
-        utter.rate = 1.02;
-        utter.pitch = 0.96;
-        window.speechSynthesis.speak(utter);
+    function speakCallout(message) {
+      appendRadioLog(message);
+      playVhfSquelch(100);
+
+      const enabled = document.getElementById("voiceEnabledCheckbox")?.checked;
+      if (!enabled || !("speechSynthesis" in window)) return;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(message);
+      const selIdx = document.getElementById("voiceProfileSelect")?.value;
+      if (selIdx !== "" && selIdx != null && availableVoices[Number(selIdx)]) {
+        utter.voice = availableVoices[Number(selIdx)];
       }
+      utter.rate = 1.03;
+      window.speechSynthesis.speak(utter);
     }
 
-    function toggleKneeboardMode() {
-      const active = document.body.classList.toggle("kneeboard-mode");
-      document.getElementById("kbModeBtn").textContent = `Kneeboard View: ${active ? "ON" : "OFF"}`;
-    }
+    function updateGateUI() {
+      const isOfficial = Boolean(currentPilotProfile?.is_race_official);
+      const unlocked = isOfficial || previewUnlocked;
+      const badge = document.getElementById("officialStatusBadge");
+      const gateCard = document.getElementById("authGateCard");
+      const gateTitle = document.getElementById("authGateTitle");
+      const gateMsg = document.getElementById("authGateMessage");
 
-    async function resetAirbossSession() {
-      stageIndex = 2;
-      isPaused = false;
-      syncPauseBadgeUI();
-      document.getElementById("currentStageHeading").textContent = STAGES[stageIndex].label;
-      await persistEventStatePatch({ current_stage: STAGES[stageIndex].code, is_auto_paused: false });
-      document.getElementById("vhfLogContainer").innerHTML =
-        `<div class="text-emerald-400">[AIRBOSS] Console reset. Ready for live operations.</div>`;
-    }
-
-    window.addEventListener("DOMContentLoaded", initAirbossAccess);
-  </script>
-</body>
-</html>
+      if (isOfficial) {
+        badge.textContent = `Airboss:
