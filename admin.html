@@ -140,24 +140,26 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
         <div>
           <h2 class="font-display text-lg font-extrabold uppercase text-white">Homologated Aircraft &amp; BoP Ballast</h2>
-          <p class="text-xs text-slate-400">Manage certified airframes, required added ballast (lbs), and community submissions</p>
+          <p class="text-xs text-slate-400">Reads and updates <span class="font-mono text-sky-300">public.homologated_aircraft</span> (<span class="font-mono">aircraft_name</span>, <span class="font-mono">base_empty_weight_lbs</span>, <span class="font-mono">bop_ballast_lbs</span>, <span class="font-mono">status</span>)</p>
         </div>
         <button id="btnAddAircraftRow" type="button" class="rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold uppercase text-white hover:bg-sky-500">+ Add Aircraft</button>
       </div>
       <div class="mt-4 overflow-x-auto">
-        <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+        <table class="w-full min-w-[860px] border-collapse text-left text-xs">
           <thead>
             <tr class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
-              <th class="px-3 py-2.5">Sim Aircraft Title</th>
-              <th class="px-3 py-2.5">Class</th>
+              <th class="px-3 py-2.5">ID</th>
+              <th class="px-3 py-2.5">Aircraft Name</th>
+              <th class="px-3 py-2.5">Race Class</th>
+              <th class="px-3 py-2.5">Base Empty (lbs)</th>
               <th class="px-3 py-2.5">BoP Ballast (lbs)</th>
               <th class="px-3 py-2.5">Status</th>
-              <th class="px-3 py-2.5">Notes</th>
+              <th class="px-3 py-2.5">Submitted By</th>
               <th class="px-3 py-2.5 text-right">Action</th>
             </tr>
           </thead>
           <tbody id="aircraftTableBody" class="divide-y divide-gp-border/70">
-            <tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Loading homologated_aircraft...</td></tr>
+            <tr><td colspan="8" class="px-3 py-6 text-center text-slate-400">Loading homologated_aircraft...</td></tr>
           </tbody>
         </table>
       </div>
@@ -352,94 +354,102 @@
     }
 
     // =========================================================================
-    // LOAD ALL ADMIN TABLES FROM SUPABASE
+    // 1. LOAD ALL ADMIN DATA & PILOTS TABLE (public.pilots)
     // =========================================================================
     async function loadAllAdminData() {
-      if (!supabaseClient) return;
       const summaryEl = document.getElementById("dbConnectionSummary");
-      summaryEl.textContent = "Querying Supabase...";
+      if (!supabaseClient) {
+        if (summaryEl) summaryEl.textContent = "Supabase client unavailable.";
+        return;
+      }
 
-      const [pilotsRes, aircraftRes, coursesRes, eventsRes, settingsRes] = await Promise.all([
-        supabaseClient.from("pilots").select("*").order("created_at", { ascending: true }),
-        supabaseClient.from("homologated_aircraft").select("*").order("id", { ascending: true }),
-        supabaseClient.from("courses").select("*").order("id", { ascending: true }),
-        supabaseClient.from("race_events").select("*"),
-        supabaseClient.from("site_settings").select("*").order("setting_key", { ascending: true })
-      ]);
+      if (summaryEl) summaryEl.textContent = "Syncing Supabase tables...";
 
-      if (pilotsRes.error) showToast(`pilots query error: ${pilotsRes.error.message}`, true);
-      if (aircraftRes.error) showToast(`homologated_aircraft query error: ${aircraftRes.error.message}`, true);
-      if (coursesRes.error) showToast(`courses query error: ${coursesRes.error.message}`, true);
-      if (eventsRes.error) showToast(`race_events query error: ${eventsRes.error.message}`, true);
-      if (settingsRes.error) showToast(`site_settings query error: ${settingsRes.error.message}`, true);
+      try {
+        const [pilotsRes, aircraftRes, coursesRes, eventsRes, settingsRes] = await Promise.all([
+          supabaseClient.from("pilots").select("*").order("race_number", { ascending: true }),
+          supabaseClient.from("homologated_aircraft").select("*").order("id", { ascending: true }),
+          supabaseClient.from("courses").select("*").order("name", { ascending: true }),
+          supabaseClient.from("race_events").select("*"),
+          supabaseClient.from("site_settings").select("*").order("setting_key", { ascending: true })
+        ]);
 
-      allPilots = pilotsRes.data || [];
-      allAircraft = aircraftRes.data || [];
-      allCourses = coursesRes.data || [];
-      allEvents = (eventsRes.data || []).sort(
-        (a, b) => new Date(b.scheduled_start_utc || b.start_time_utc || b.created_at || 0) - new Date(a.scheduled_start_utc || a.start_time_utc || a.created_at || 0)
-      );
-      allSettings = settingsRes.data || [];
+        if (pilotsRes.error) showToast(`Pilots load error: ${pilotsRes.error.message}`, true);
+        if (aircraftRes.error) showToast(`Aircraft load error: ${aircraftRes.error.message}`, true);
 
-      summaryEl.textContent = `Connected • ${allPilots.length} Pilots • ${allAircraft.length} Aircraft • ${allCourses.length} Courses • ${allEvents.length} Events`;
+        allPilots = pilotsRes.data || [];
+        allAircraft = aircraftRes.data || [];
+        allCourses = coursesRes.data || [];
+        allEvents = eventsRes.data || [];
+        allSettings = settingsRes.data || [];
 
-      renderPilotsTable();
-      renderAircraftTable();
-      renderCoursesTable();
-      renderEventsTable();
-      renderSettingsList();
+        if (summaryEl) {
+          summaryEl.textContent = `Connected • ${allPilots.length} pilots, ${allAircraft.length} aircraft, ${allCourses.length} courses, ${allEvents.length} events`;
+        }
+
+        renderPilotsTable();
+        renderAircraftTable();
+        renderCoursesTable();
+        renderEventsTable();
+        renderSettingsList();
+      } catch (err) {
+        if (summaryEl) summaryEl.textContent = "Database sync error.";
+        showToast(`Unexpected DB error: ${err?.message || err}`, true);
+      }
     }
 
-    // =========================================================================
-    // 1. PILOTS TABLE (USES pilot_callsign COLUMN)
-    // =========================================================================
     function renderPilotsTable() {
       const tbody = document.getElementById("pilotsTableBody");
-      const query = (document.getElementById("pilotSearchInput")?.value || "").trim().toLowerCase();
+      if (!tbody) return;
+      const filter = (document.getElementById("pilotSearchInput")?.value || "").trim().toLowerCase();
 
       const filtered = allPilots.filter((p) => {
-        if (!query) return true;
+        if (!filter) return true;
         const callsign = resolvePilotCallsign(p).toLowerCase();
-        const raceNum = String(p.race_number || "");
-        const uid = String(p.user_id || "").toLowerCase();
-        return callsign.includes(query) || raceNum.includes(query) || uid.includes(query);
+        const raceNum = String(p.race_number ?? "");
+        const uid = String(p.user_id ?? "").toLowerCase();
+        return callsign.includes(filter) || raceNum.includes(filter) || uid.includes(filter);
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No pilots found in public.pilots.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No matching pilots found in public.pilots.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map((p) => {
         const callsignVal = resolvePilotCallsign(p);
-        const spokenVal = p.spoken_callsign || "";
-        const tierVal = p.license_tier || "Rookie Trial";
+        const spokenVal = p.spoken_callsign ?? "";
+        const raceNumVal = p.race_number ?? "";
+        const tierVal = String(p.license_tier ?? "ROOKIE").toUpperCase();
+        const isOfficial = Boolean(p.is_race_official);
+        const rowKey = p.user_id || p.id || "";
         return `
-          <tr data-user-id="${escapeHtml(p.user_id)}" class="hover:bg-gp-bg/60">
+          <tr data-pilot-user-id="${escapeHtml(p.user_id || "")}" data-pilot-id="${escapeHtml(p.id || "")}" class="hover:bg-gp-bg/60">
             <td class="px-3 py-2.5">
               <input type="text" data-field="pilot_callsign" value="${escapeHtml(callsignVal)}" placeholder="Enter callsign..." class="w-40 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-semibold text-white" />
             </td>
             <td class="px-3 py-2.5">
-              <input type="text" data-field="spoken_callsign" value="${escapeHtml(spokenVal)}" placeholder="Optional phonetic" class="w-36 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200" />
+              <input type="text" data-field="spoken_callsign" value="${escapeHtml(spokenVal)}" placeholder="Phonetic / TTS..." class="w-36 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200" />
             </td>
             <td class="px-3 py-2.5">
-              <input type="number" min="1" max="99" data-field="race_number" value="${escapeHtml(p.race_number ?? "")}" placeholder="1-99" class="w-20 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-sky-300" />
+              <input type="number" min="1" max="99" data-field="race_number" value="${escapeHtml(raceNumVal)}" class="w-20 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-sky-300" />
             </td>
             <td class="px-3 py-2.5">
               <select data-field="license_tier" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
-                <option value="Rookie Trial" ${tierVal === "Rookie Trial" ? "selected" : ""}>Rookie Trial</option>
-                <option value="Club Licensed" ${tierVal === "Club Licensed" ? "selected" : ""}>Club Licensed</option>
-                <option value="Pro Superlicense" ${tierVal === "Pro Superlicense" ? "selected" : ""}>Pro Superlicense</option>
+                <option value="ROOKIE" ${tierVal === "ROOKIE" ? "selected" : ""}>ROOKIE</option>
+                <option value="SPORT" ${tierVal === "SPORT" ? "selected" : ""}>SPORT</option>
+                <option value="PRO" ${tierVal === "PRO" ? "selected" : ""}>PRO</option>
+                <option value="GOLD" ${tierVal === "GOLD" ? "selected" : ""}>GOLD</option>
               </select>
             </td>
             <td class="px-3 py-2.5">
-              <label class="inline-flex cursor-pointer items-center gap-2 font-mono text-xs">
-                <input type="checkbox" data-field="is_race_official" ${p.is_race_official ? "checked" : ""} class="h-4 w-4 accent-rose-500" />
-                <span class="${p.is_race_official ? "text-emerald-300 font-bold" : "text-slate-400"}">${p.is_race_official ? "OFFICIAL" : "Pilot"}</span>
+              <label class="inline-flex cursor-pointer items-center gap-2 font-mono text-xs text-slate-200">
+                <input type="checkbox" data-field="is_race_official" ${isOfficial ? "checked" : ""} class="h-4 w-4 accent-emerald-500" />
+                <span>${isOfficial ? "YES" : "NO"}</span>
               </label>
             </td>
-            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400" title="${escapeHtml(p.user_id)}">
-              ${escapeHtml(String(p.user_id || "").slice(0, 8))}…
+            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400" title="${escapeHtml(rowKey)}">
+              ${escapeHtml(String(rowKey).slice(0, 12))}${String(rowKey).length > 12 ? "…" : ""}
             </td>
             <td class="px-3 py-2.5 text-right">
               <button type="button" class="save-pilot-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button>
@@ -450,94 +460,117 @@
 
     async function savePilotRow(tr) {
       if (!supabaseClient || !tr) return;
-      const userId = tr.dataset.userId;
-      const pilotCallsign = tr.querySelector('[data-field="pilot_callsign"]').value.trim();
-      const spokenCallsign = tr.querySelector('[data-field="spoken_callsign"]').value.trim();
-      const rawNum = tr.querySelector('[data-field="race_number"]').value.trim();
-      const raceNumber = rawNum === "" ? null : Number(rawNum);
-      const licenseTier = tr.querySelector('[data-field="license_tier"]').value;
-      const isRaceOfficial = tr.querySelector('[data-field="is_race_official"]').checked;
+      const userId = tr.dataset.pilotUserId;
+      const rowId = tr.dataset.pilotId;
+      const raceNumRaw = tr.querySelector('[data-field="race_number"]').value;
+      const payload = {
+        pilot_callsign: tr.querySelector('[data-field="pilot_callsign"]').value.trim(),
+        spoken_callsign: tr.querySelector('[data-field="spoken_callsign"]').value.trim() || null,
+        race_number: raceNumRaw === "" ? null : Number(raceNumRaw),
+        license_tier: tr.querySelector('[data-field="license_tier"]').value,
+        is_race_official: tr.querySelector('[data-field="is_race_official"]').checked
+      };
 
-      if (!pilotCallsign) {
-        showToast("Pilot callsign cannot be empty.", true);
-        return;
-      }
+      const query = userId
+        ? supabaseClient.from("pilots").update(payload).eq("user_id", userId)
+        : supabaseClient.from("pilots").update(payload).eq("id", rowId);
 
-      const { error } = await supabaseClient
-        .from("pilots")
-        .update({
-          pilot_callsign: pilotCallsign,
-          spoken_callsign: spokenCallsign,
-          race_number: raceNumber,
-          license_tier: licenseTier,
-          is_race_official: isRaceOfficial,
-          updated_at: new Date().toISOString()
-        })
-        .eq("user_id", userId);
-
+      const { error } = await query;
       if (error) {
-        showToast(`Failed to save pilot: ${error.message}`, true);
+        showToast(`Failed to update pilot: ${error.message}`, true);
         return;
       }
-
-      showToast(`Saved pilot '${pilotCallsign}' (${raceNumber ? `Race #${raceNumber}` : "No Race #"}).`);
+      showToast(`Saved pilot '${payload.pilot_callsign || userId}'.`);
       await loadAllAdminData();
     }
 
     // =========================================================================
-    // 2. AIRCRAFT & BOP TABLE
+    // 2. AIRCRAFT & BOP TABLE (EXACT public.homologated_aircraft SCHEMA)
     // =========================================================================
     function renderAircraftTable() {
       const tbody = document.getElementById("aircraftTableBody");
       if (allAircraft.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">No rows in public.homologated_aircraft yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="px-3 py-6 text-center text-slate-400">No rows in public.homologated_aircraft yet.</td></tr>`;
         return;
       }
       tbody.innerHTML = allAircraft.map((ac) => {
-        const title = ac.aircraft_title ?? ac.name ?? "";
-        const cls = ac.race_class ?? ac.class_name ?? "Aerobatic Class";
-        const ballast = ac.added_ballast_lbs ?? ac.bop_ballast_lbs ?? 0;
-        const status = ac.status ?? "CERTIFIED";
+        const nameVal = ac.aircraft_name ?? "";
+        const clsVal = ac.race_class ?? "Aerobatic";
+        const baseWeightVal = ac.base_empty_weight_lbs ?? 1300;
+        const ballastVal = ac.bop_ballast_lbs ?? 0;
+        const statusVal = String(ac.status ?? "CERTIFIED").toUpperCase();
+        const submittedByVal = ac.submitted_by ?? "PylonGP Official";
         return `
           <tr data-ac-id="${escapeHtml(ac.id)}" class="hover:bg-gp-bg/60">
-            <td class="px-3 py-2.5"><input type="text" data-field="aircraft_title" value="${escapeHtml(title)}" class="w-48 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-white" /></td>
+            <td class="px-3 py-2.5 font-mono text-slate-400">#${escapeHtml(ac.id)}</td>
+            <td class="px-3 py-2.5">
+              <input type="text" data-field="aircraft_name" value="${escapeHtml(nameVal)}" class="w-56 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-semibold text-white" />
+            </td>
             <td class="px-3 py-2.5">
               <select data-field="race_class" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
-                <option value="Aerobatic Class" ${cls === "Aerobatic Class" ? "selected" : ""}>Aerobatic Class</option>
-                <option value="Experimental Sport" ${cls === "Experimental Sport" ? "selected" : ""}>Experimental Sport</option>
+                <option value="Aerobatic" ${clsVal === "Aerobatic" ? "selected" : ""}>Aerobatic</option>
+                <option value="Experimental Sport" ${clsVal === "Experimental Sport" ? "selected" : ""}>Experimental Sport</option>
               </select>
             </td>
-            <td class="px-3 py-2.5"><input type="number" data-field="added_ballast_lbs" value="${escapeHtml(ballast)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-amber-300" /></td>
+            <td class="px-3 py-2.5">
+              <input type="number" data-field="base_empty_weight_lbs" value="${escapeHtml(baseWeightVal)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-slate-200" />
+            </td>
+            <td class="px-3 py-2.5">
+              <input type="number" data-field="bop_ballast_lbs" value="${escapeHtml(ballastVal)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-amber-300" />
+            </td>
             <td class="px-3 py-2.5">
               <select data-field="status" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
-                <option value="CERTIFIED" ${status === "CERTIFIED" ? "selected" : ""}>CERTIFIED</option>
-                <option value="BoP TRIAL" ${status === "BoP TRIAL" ? "selected" : ""}>BoP TRIAL</option>
-                <option value="SUBMITTED" ${status === "SUBMITTED" ? "selected" : ""}>SUBMITTED</option>
-                <option value="REJECTED" ${status === "REJECTED" ? "selected" : ""}>REJECTED</option>
+                <option value="CERTIFIED" ${statusVal === "CERTIFIED" ? "selected" : ""}>CERTIFIED</option>
+                <option value="TRIAL" ${statusVal === "TRIAL" ? "selected" : ""}>TRIAL</option>
+                <option value="SUBMITTED" ${statusVal === "SUBMITTED" ? "selected" : ""}>SUBMITTED</option>
+                <option value="REJECTED" ${statusVal === "REJECTED" ? "selected" : ""}>REJECTED</option>
               </select>
             </td>
-            <td class="px-3 py-2.5"><input type="text" data-field="notes" value="${escapeHtml(ac.notes || "")}" class="w-44 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-300" /></td>
-            <td class="px-3 py-2.5 text-right"><button type="button" class="save-ac-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button></td>
+            <td class="px-3 py-2.5">
+              <input type="text" data-field="submitted_by" value="${escapeHtml(submittedByVal)}" class="w-36 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-300" />
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+              <button type="button" class="save-ac-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button>
+              <button type="button" class="delete-ac-btn rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-rose-200 hover:bg-rose-500/25">Del</button>
+            </td>
           </tr>`;
       }).join("");
     }
 
     async function saveAircraftRow(tr) {
       if (!supabaseClient || !tr) return;
-      const id = tr.dataset.acId;
+      const id = Number(tr.dataset.acId);
       const payload = {
-        aircraft_title: tr.querySelector('[data-field="aircraft_title"]').value.trim(),
+        aircraft_name: tr.querySelector('[data-field="aircraft_name"]').value.trim(),
         race_class: tr.querySelector('[data-field="race_class"]').value,
-        added_ballast_lbs: Number(tr.querySelector('[data-field="added_ballast_lbs"]').value || 0),
+        base_empty_weight_lbs: Number(tr.querySelector('[data-field="base_empty_weight_lbs"]').value || 0),
+        bop_ballast_lbs: Number(tr.querySelector('[data-field="bop_ballast_lbs"]').value || 0),
         status: tr.querySelector('[data-field="status"]').value,
-        notes: tr.querySelector('[data-field="notes"]').value.trim()
+        submitted_by: tr.querySelector('[data-field="submitted_by"]').value.trim() || "PylonGP Official"
       };
+      if (!payload.aircraft_name) {
+        showToast("Aircraft name cannot be empty.", true);
+        return;
+      }
       const { error } = await supabaseClient.from("homologated_aircraft").update(payload).eq("id", id);
       if (error) {
         showToast(`Failed to update aircraft: ${error.message}`, true);
         return;
       }
-      showToast(`Saved aircraft '${payload.aircraft_title}'.`);
+      showToast(`Saved '${payload.aircraft_name}' (#${id}).`);
+      await loadAllAdminData();
+    }
+
+    async function deleteAircraftRow(tr) {
+      if (!supabaseClient || !tr) return;
+      const id = Number(tr.dataset.acId);
+      const name = tr.querySelector('[data-field="aircraft_name"]')?.value || `#${id}`;
+      const { error } = await supabaseClient.from("homologated_aircraft").delete().eq("id", id);
+      if (error) {
+        showToast(`Failed to delete '${name}': ${error.message}`, true);
+        return;
+      }
+      showToast(`Deleted aircraft '${name}' (#${id}).`);
       await loadAllAdminData();
     }
 
@@ -689,11 +722,12 @@
       document.getElementById("btnAddAircraftRow")?.addEventListener("click", async () => {
         if (!supabaseClient) return;
         const { error } = await supabaseClient.from("homologated_aircraft").insert({
-          aircraft_title: "New Aircraft",
-          race_class: "Aerobatic Class",
-          added_ballast_lbs: 0,
+          aircraft_name: "New Aircraft",
+          race_class: "Aerobatic",
+          base_empty_weight_lbs: 1300,
+          bop_ballast_lbs: 0,
           status: "SUBMITTED",
-          notes: ""
+          submitted_by: resolvePilotCallsign(currentPilotProfile) || "PylonGP Official"
         });
         if (error) {
           showToast(`Unable to add aircraft: ${error.message}`, true);
@@ -703,10 +737,11 @@
         await loadAllAdminData();
       });
 
-      // Delegated row saves
+      // Delegated row saves & deletes
       document.addEventListener("click", async (e) => {
         if (e.target.closest(".save-pilot-btn")) await savePilotRow(e.target.closest("tr"));
         else if (e.target.closest(".save-ac-btn")) await saveAircraftRow(e.target.closest("tr"));
+        else if (e.target.closest(".delete-ac-btn")) await deleteAircraftRow(e.target.closest("tr"));
         else if (e.target.closest(".save-course-btn")) await saveCourseRow(e.target.closest("tr"));
         else if (e.target.closest(".save-event-btn")) await saveEventRow(e.target.closest("tr"));
         else if (e.target.closest(".save-setting-btn")) await saveSettingRow(e.target.closest("[data-setting-key]"));
