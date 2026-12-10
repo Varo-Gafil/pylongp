@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>PylonGP — Admin &amp; Site Settings Console</title>
+  <title>PylonGP — Site Admin &amp; Settings Console</title>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -49,10 +49,10 @@
       background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
     }
     .brand-wordmark { font-family: "Exo 2", sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.03em; line-height: 1; }
-    .touch-btn { min-height: 48px; touch-action: manipulation; }
   </style>
 </head>
 <body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Header -->
   <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-4">
@@ -62,15 +62,14 @@
             P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
           </span>
         </a>
-        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-slate-400 md:inline">Site Admin Console</span>
+        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-rose-300 md:inline">Admin &amp; Site Settings</span>
       </div>
       <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
         <a href="index.html" class="transition hover:text-white">Live Map</a>
         <a href="events.html" class="transition hover:text-white">Events</a>
         <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
-        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
-        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">Airboss</a>
-        <a href="admin.html" id="adminNavLink" class="font-bold rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">Admin</a>
+        <a href="airboss.html" id="airbossNavLink" class="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">Airboss</a>
+        <a href="admin.html" id="adminNavLink" class="rounded-md border border-rose-500/50 bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200 transition">Admin</a>
       </nav>
       <div class="flex items-center gap-2.5">
         <button id="discordAuthBtn" type="button" class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
@@ -79,153 +78,263 @@
       </div>
     </div>
   </header>
-  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-    <div id="adminGateBanner" class="mb-6 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
-      Checking Race Official admin permissions...
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <!-- Status / Error Toast -->
+    <div id="adminToast" class="hidden rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 font-mono text-xs text-sky-100"></div>
+
+    <!-- Permission Gate Banner -->
+    <div id="adminGateBanner" class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span id="adminGateText">Checking Race Official permissions...</span>
+        <div class="flex items-center gap-2">
+          <button id="refreshDbBtn" type="button" class="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-mono text-xs font-bold text-sky-200 hover:bg-sky-500/25">↻ Refresh DB</button>
+        </div>
+      </div>
     </div>
 
-    <div id="adminWorkspace" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-2">
-          <button data-tab="users" type="button" class="admin-tab-btn rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950">Users &amp; Officials</button>
-          <button data-tab="aircraft" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-card px-4 py-2 text-xs font-semibold text-slate-300">Aircraft &amp; BoP</button>
-          <button data-tab="courses" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-card px-4 py-2 text-xs font-semibold text-slate-300">Courses &amp; Pylons</button>
-          <button data-tab="events" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-card px-4 py-2 text-xs font-semibold text-slate-300">Events</button>
-          <button data-tab="settings" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-card px-4 py-2 text-xs font-semibold text-slate-300">Site Settings</button>
+    <!-- Admin Section Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gp-border bg-gp-card p-3">
+      <div class="flex flex-wrap gap-2">
+        <button data-tab="users" type="button" class="admin-tab-btn rounded-xl border border-sky-400 bg-sky-500/20 px-4 py-2 text-xs font-bold uppercase text-white">Users &amp; Officials</button>
+        <button data-tab="aircraft" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold uppercase text-slate-300 hover:text-white">Aircraft &amp; BoP</button>
+        <button data-tab="courses" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold uppercase text-slate-300 hover:text-white">Courses &amp; Pylons</button>
+        <button data-tab="events" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold uppercase text-slate-300 hover:text-white">Events</button>
+        <button data-tab="settings" type="button" class="admin-tab-btn rounded-xl border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold uppercase text-slate-300 hover:text-white">Site Settings</button>
+      </div>
+      <div id="dbConnectionSummary" class="px-2 font-mono text-[11px] text-slate-400">Connecting to Supabase...</div>
+    </div>
+
+    <!-- TAB 1: USERS & OFFICIALS -->
+    <section id="tab-users" class="admin-panel rounded-2xl border border-gp-border bg-gp-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+        <div>
+          <h2 class="font-display text-lg font-extrabold uppercase text-white">Registered Pilots &amp; Race Officials</h2>
+          <p class="text-xs text-slate-400">Reads and updates <span class="font-mono text-sky-300">public.pilots</span> (<span class="font-mono">pilot_callsign</span>, <span class="font-mono">race_number</span>, <span class="font-mono">license_tier</span>, <span class="font-mono">is_race_official</span>)</p>
         </div>
-        <button id="refreshAdminBtn" type="button" class="rounded-xl border border-gp-border bg-gp-card px-4 py-2 font-mono text-xs text-slate-200 hover:border-sky-400">↻ Refresh DB</button>
+        <input id="pilotSearchInput" type="text" placeholder="Filter by callsign, Race #, or UUID..." class="w-full rounded-xl border border-gp-border bg-gp-bg px-3.5 py-2 text-xs text-white placeholder-slate-500 sm:w-72" />
       </div>
 
-      <div id="adminToast" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-xs text-emerald-200"></div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[780px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
+              <th class="px-3 py-2.5">Pilot Callsign</th>
+              <th class="px-3 py-2.5">Spoken Callsign</th>
+              <th class="px-3 py-2.5">Race #</th>
+              <th class="px-3 py-2.5">License Tier</th>
+              <th class="px-3 py-2.5">Race Official</th>
+              <th class="px-3 py-2.5">User ID</th>
+              <th class="px-3 py-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="pilotsTableBody" class="divide-y divide-gp-border/70">
+            <tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">Loading pilots from public.pilots...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Users Tab -->
-      <section id="tab-users" class="admin-panel rounded-2xl border border-gp-border bg-gp-card p-6">
-        <h2 class="font-display text-lg font-extrabold text-white">Registered Pilots &amp; Race Officials</h2>
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
-              <tr><th class="py-2 pr-3">Callsign</th><th class="py-2 pr-3">Race #</th><th class="py-2 pr-3">Official</th><th class="py-2">Action</th></tr>
-            </thead>
-            <tbody id="adminUsersBody" class="divide-y divide-gp-border/60"></tbody>
-          </table>
+    <!-- TAB 2: AIRCRAFT & BOP -->
+    <section id="tab-aircraft" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+        <div>
+          <h2 class="font-display text-lg font-extrabold uppercase text-white">Homologated Aircraft &amp; BoP Ballast</h2>
+          <p class="text-xs text-slate-400">Manage certified airframes, required added ballast (lbs), and community submissions</p>
         </div>
-      </section>
+        <button id="btnAddAircraftRow" type="button" class="rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold uppercase text-white hover:bg-sky-500">+ Add Aircraft</button>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
+              <th class="px-3 py-2.5">Sim Aircraft Title</th>
+              <th class="px-3 py-2.5">Class</th>
+              <th class="px-3 py-2.5">BoP Ballast (lbs)</th>
+              <th class="px-3 py-2.5">Status</th>
+              <th class="px-3 py-2.5">Notes</th>
+              <th class="px-3 py-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="aircraftTableBody" class="divide-y divide-gp-border/70">
+            <tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Loading homologated_aircraft...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Aircraft Tab -->
-      <section id="tab-aircraft" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-6">
-        <h2 class="font-display text-lg font-extrabold text-white">Aircraft Homologation &amp; BoP Ballast</h2>
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
-              <tr><th class="py-2 pr-3">Aircraft</th><th class="py-2 pr-3">Class</th><th class="py-2 pr-3">Ballast (lbs)</th><th class="py-2 pr-3">Status</th><th class="py-2">Action</th></tr>
-            </thead>
-            <tbody id="adminAircraftBody" class="divide-y divide-gp-border/60"></tbody>
-          </table>
-        </div>
-      </section>
+    <!-- TAB 3: COURSES & PYLONS -->
+    <section id="tab-courses" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-5">
+      <div class="border-b border-gp-border pb-4">
+        <h2 class="font-display text-lg font-extrabold uppercase text-white">Courses &amp; Referee Rules</h2>
+        <p class="text-xs text-slate-400">Configure altitude ceilings, Start/Finish gate widths, and pylon pass radii in <span class="font-mono text-sky-300">public.courses</span></p>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
+              <th class="px-3 py-2.5">Course ID</th>
+              <th class="px-3 py-2.5">Name</th>
+              <th class="px-3 py-2.5">ICAO</th>
+              <th class="px-3 py-2.5">Ceiling (ft)</th>
+              <th class="px-3 py-2.5">Gate Half-Width (ft)</th>
+              <th class="px-3 py-2.5">Pylon Radius (ft)</th>
+              <th class="px-3 py-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="coursesTableBody" class="divide-y divide-gp-border/70">
+            <tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">Loading courses...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Courses Tab -->
-      <section id="tab-courses" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-6">
-        <h2 class="font-display text-lg font-extrabold text-white">Courses &amp; Ceiling Rules</h2>
-        <div id="adminCoursesList" class="mt-4 space-y-3"></div>
-      </section>
+    <!-- TAB 4: EVENTS -->
+    <section id="tab-events" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-5">
+      <div class="border-b border-gp-border pb-4">
+        <h2 class="font-display text-lg font-extrabold uppercase text-white">Events &amp; Lobbies Management</h2>
+        <p class="text-xs text-slate-400">Promote Official Series events, update status, or jump straight into Virtual Airboss</p>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-gp-border font-mono text-[11px] uppercase text-slate-400">
+              <th class="px-3 py-2.5">Event Title</th>
+              <th class="px-3 py-2.5">Type</th>
+              <th class="px-3 py-2.5">Course</th>
+              <th class="px-3 py-2.5">Status</th>
+              <th class="px-3 py-2.5">Stage</th>
+              <th class="px-3 py-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="eventsTableBody" class="divide-y divide-gp-border/70">
+            <tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Loading race_events...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Events Tab -->
-      <section id="tab-events" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-6">
-        <h2 class="font-display text-lg font-extrabold text-white">Events Management</h2>
-        <div id="adminEventsList" class="mt-4 space-y-3"></div>
-      </section>
-
-      <!-- Settings Tab -->
-      <section id="tab-settings" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-6">
-        <h2 class="font-display text-lg font-extrabold text-white">Global Site Settings</h2>
-        <div id="adminSettingsList" class="mt-4 space-y-3"></div>
-      </section>
-    </div>
+    <!-- TAB 5: SITE SETTINGS -->
+    <section id="tab-settings" class="admin-panel hidden rounded-2xl border border-gp-border bg-gp-card p-5">
+      <div class="border-b border-gp-border pb-4">
+        <h2 class="font-display text-lg font-extrabold uppercase text-white">Global Site Settings (<span class="font-mono text-sky-300">public.site_settings</span>)</h2>
+        <p class="text-xs text-slate-400">Key-value settings shared across the live map, events directory, and Airboss console</p>
+      </div>
+      <div id="siteSettingsList" class="mt-4 space-y-3">
+        <div class="rounded-xl border border-gp-border bg-gp-bg p-4 text-center text-xs text-slate-400">Loading site_settings...</div>
+      </div>
+    </section>
   </main>
+
   <footer class="mt-12 border-t border-gp-border/80 bg-gp-bg/90 py-6">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-400 sm:flex-row sm:px-6">
       <div class="flex items-center gap-3">
         <img src="logo-wordmark.png" alt="PylonGP" class="h-6 w-auto object-contain" onerror="this.classList.add('hidden'); document.getElementById('footerWordmarkFallback').classList.remove('hidden');" />
         <span id="footerWordmarkFallback" class="brand-wordmark hidden text-base text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
-        <span>• Low-Altitude Circuit Air Racing</span>
+        <span>• Race Official Administration</span>
       </div>
       <div class="flex items-center gap-5">
         <a href="index.html" class="hover:text-white">Live Map</a>
         <a href="events.html" class="hover:text-white">Events</a>
-        <a href="classes.html" class="hover:text-white">Classes &amp; BoP</a>
+        <a href="airboss.html" class="hover:text-white">Airboss</a>
       </div>
     </div>
   </footer>
+
   <script>
     const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
     let currentUser = null;
     let currentPilotProfile = null;
+    let allPilots = [];
+    let allAircraft = [];
+    let allCourses = [];
+    let allEvents = [];
+    let allSettings = [];
 
     function escapeHtml(v) {
-      return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function getEventTimestamp(ev) {
-      return ev?.scheduled_start_utc || ev?.start_time_utc || ev?.created_at || null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("adminToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? "rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 font-mono text-xs text-rose-200"
+        : "rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 font-mono text-xs text-emerald-200";
+      el.classList.remove("hidden");
     }
 
-    function formatEventDate(ev) {
-      const raw = typeof ev === "string" ? ev : getEventTimestamp(ev);
-      if (!raw) return "Open / Ad-Hoc";
-      const d = new Date(raw);
-      return Number.isNaN(d.getTime()) ? "Schedule TBA" : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    // Resolve the pilot's callsign cleanly across possible DB column names (pilot_callsign is canonical)
+    function resolvePilotCallsign(row) {
+      const val = (row?.pilot_callsign ?? row?.callsign ?? "").trim();
+      if (val) return val;
+      if (currentUser && row?.user_id === currentUser.id) {
+        return (
+          currentUser.user_metadata?.custom_claims?.global_name ||
+          currentUser.user_metadata?.full_name ||
+          currentUser.user_metadata?.name ||
+          ""
+        );
+      }
+      return "";
     }
 
     async function syncPilotSession(session) {
       currentUser = session?.user || null;
       currentPilotProfile = null;
       const labelEl = document.getElementById("discordAuthLabel");
-      const airbossEl = document.getElementById("airbossNavLink");
-      const adminEl = document.getElementById("adminNavLink");
+      const gateBanner = document.getElementById("adminGateBanner");
+      const gateText = document.getElementById("adminGateText");
 
       if (!currentUser || !supabaseClient) {
         if (labelEl) labelEl.textContent = "Pilot Login";
-        if (airbossEl && !airbossEl.dataset.keepVisible) airbossEl.classList.add("hidden");
-        if (adminEl && !adminEl.dataset.keepVisible) adminEl.classList.add("hidden");
-        if (typeof onPilotSessionUpdated === "function") await onPilotSessionUpdated();
+        if (gateText) gateText.textContent = "Sign in with Discord as a verified Race Official to edit users, aircraft, courses, and settings.";
         return;
       }
 
-      try {
-        const { data: profile } = await supabaseClient
-          .from("pilots")
-          .select("*")
-          .eq("user_id", currentUser.id)
-          .maybeSingle();
-        currentPilotProfile = profile || null;
-      } catch (_err) {
-        currentPilotProfile = null;
+      const { data: profile, error } = await supabaseClient
+        .from("pilots")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        showToast(`Profile lookup error: ${error.message}`, true);
       }
 
-      const display = currentPilotProfile?.callsign
-        ? `${currentPilotProfile.race_number ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} ` : ""}${currentPilotProfile.callsign}`
-        : currentUser.user_metadata?.full_name || "Pilot";
-      if (labelEl) labelEl.textContent = display;
+      currentPilotProfile = profile || null;
+      const resolvedName = resolvePilotCallsign(currentPilotProfile) || currentUser.user_metadata?.full_name || "Pilot";
+      if (labelEl) {
+        labelEl.textContent = currentPilotProfile?.race_number
+          ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} ${resolvedName}`
+          : resolvedName;
+      }
 
       if (currentPilotProfile?.is_race_official) {
-        if (airbossEl) airbossEl.classList.remove("hidden");
-        if (adminEl) adminEl.classList.remove("hidden");
+        gateBanner.className = "rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs text-emerald-200";
+        gateText.textContent = `✓ Admin Authorized (${resolvedName}) — Full write access enabled.`;
+      } else {
+        gateBanner.className = "rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200";
+        gateText.textContent = `Signed in as '${resolvedName}', but is_race_official is false on this account (read-only mode).`;
       }
-      if (typeof onPilotSessionUpdated === "function") await onPilotSessionUpdated();
     }
 
-    async function initSharedAuth() {
+    async function initAuth() {
       const authBtn = document.getElementById("discordAuthBtn");
       if (authBtn) {
         authBtn.addEventListener("click", async () => {
           if (!supabaseClient) return;
           if (currentUser) {
-            if (confirm("Sign out of PylonGP?")) {
-              await supabaseClient.auth.signOut();
-            }
+            await supabaseClient.auth.signOut();
+            showToast("Signed out of PylonGP.");
             return;
           }
           await supabaseClient.auth.signInWithOAuth({
@@ -242,121 +351,369 @@
       });
     }
 
-    function showToast(msg) {
-      const el = document.getElementById("adminToast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3500);
-    }
-
-    async function onPilotSessionUpdated() {
-      const banner = document.getElementById("adminGateBanner");
-      const workspace = document.getElementById("adminWorkspace");
-      if (currentPilotProfile?.is_race_official) {
-        banner.classList.add("hidden");
-        workspace.classList.remove("hidden");
-        await loadAllAdminData();
-      } else {
-        workspace.classList.add("hidden");
-        banner.classList.remove("hidden");
-        banner.textContent = currentUser
-          ? "Access Denied: Your pilot account does not have is_race_official permissions."
-          : "Access Restricted: Please sign in with Discord using an authorized Race Official account.";
-      }
-    }
-
+    // =========================================================================
+    // LOAD ALL ADMIN TABLES FROM SUPABASE
+    // =========================================================================
     async function loadAllAdminData() {
       if (!supabaseClient) return;
+      const summaryEl = document.getElementById("dbConnectionSummary");
+      summaryEl.textContent = "Querying Supabase...";
+
       const [pilotsRes, aircraftRes, coursesRes, eventsRes, settingsRes] = await Promise.all([
-        supabaseClient.from("pilots").select("*").order("callsign", { ascending: true }),
-        supabaseClient.from("homologated_aircraft").select("*").order("aircraft_name", { ascending: true }),
-        supabaseClient.from("courses").select("*").order("name", { ascending: true }),
+        supabaseClient.from("pilots").select("*").order("created_at", { ascending: true }),
+        supabaseClient.from("homologated_aircraft").select("*").order("id", { ascending: true }),
+        supabaseClient.from("courses").select("*").order("id", { ascending: true }),
         supabaseClient.from("race_events").select("*"),
         supabaseClient.from("site_settings").select("*").order("setting_key", { ascending: true })
       ]);
 
-      document.getElementById("adminUsersBody").innerHTML = (pilotsRes.data || []).map((p) => `
-        <tr>
-          <td class="py-2.5 pr-3 font-semibold text-white">${escapeHtml(p.callsign || "Pilot")}</td>
-          <td class="py-2.5 pr-3"><input id="pnum_${p.id}" type="number" min="1" max="99" value="${p.race_number || ""}" class="w-16 rounded border border-gp-border bg-gp-bg px-2 py-1 font-mono text-white" /></td>
-          <td class="py-2.5 pr-3"><input id="poff_${p.id}" type="checkbox" ${p.is_race_official ? "checked" : ""} /></td>
-          <td class="py-2.5"><button data-save-pilot="${p.id}" type="button" class="rounded bg-sky-600 px-3 py-1 font-bold text-white">Save</button></td>
-        </tr>`).join("");
+      if (pilotsRes.error) showToast(`pilots query error: ${pilotsRes.error.message}`, true);
+      if (aircraftRes.error) showToast(`homologated_aircraft query error: ${aircraftRes.error.message}`, true);
+      if (coursesRes.error) showToast(`courses query error: ${coursesRes.error.message}`, true);
+      if (eventsRes.error) showToast(`race_events query error: ${eventsRes.error.message}`, true);
+      if (settingsRes.error) showToast(`site_settings query error: ${settingsRes.error.message}`, true);
 
-      document.getElementById("adminAircraftBody").innerHTML = (aircraftRes.data || []).map((a) => `
-        <tr>
-          <td class="py-2.5 pr-3 font-semibold text-white">${escapeHtml(a.aircraft_name)}</td>
-          <td class="py-2.5 pr-3 text-slate-300">${escapeHtml(a.race_class)}</td>
-          <td class="py-2.5 pr-3"><input id="abop_${a.id}" type="number" value="${a.bop_ballast_lbs || 0}" class="w-20 rounded border border-gp-border bg-gp-bg px-2 py-1 font-mono text-white" /></td>
-          <td class="py-2.5 pr-3">
-            <select id="ast_${a.id}" class="rounded border border-gp-border bg-gp-bg px-2 py-1 text-white">
-              ${["CERTIFIED", "BoP TRIAL", "SUBMITTED", "REJECTED"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}
+      allPilots = pilotsRes.data || [];
+      allAircraft = aircraftRes.data || [];
+      allCourses = coursesRes.data || [];
+      allEvents = (eventsRes.data || []).sort(
+        (a, b) => new Date(b.scheduled_start_utc || b.start_time_utc || b.created_at || 0) - new Date(a.scheduled_start_utc || a.start_time_utc || a.created_at || 0)
+      );
+      allSettings = settingsRes.data || [];
+
+      summaryEl.textContent = `Connected • ${allPilots.length} Pilots • ${allAircraft.length} Aircraft • ${allCourses.length} Courses • ${allEvents.length} Events`;
+
+      renderPilotsTable();
+      renderAircraftTable();
+      renderCoursesTable();
+      renderEventsTable();
+      renderSettingsList();
+    }
+
+    // =========================================================================
+    // 1. PILOTS TABLE (USES pilot_callsign COLUMN)
+    // =========================================================================
+    function renderPilotsTable() {
+      const tbody = document.getElementById("pilotsTableBody");
+      const query = (document.getElementById("pilotSearchInput")?.value || "").trim().toLowerCase();
+
+      const filtered = allPilots.filter((p) => {
+        if (!query) return true;
+        const callsign = resolvePilotCallsign(p).toLowerCase();
+        const raceNum = String(p.race_number || "");
+        const uid = String(p.user_id || "").toLowerCase();
+        return callsign.includes(query) || raceNum.includes(query) || uid.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No pilots found in public.pilots.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p) => {
+        const callsignVal = resolvePilotCallsign(p);
+        const spokenVal = p.spoken_callsign || "";
+        const tierVal = p.license_tier || "Rookie Trial";
+        return `
+          <tr data-user-id="${escapeHtml(p.user_id)}" class="hover:bg-gp-bg/60">
+            <td class="px-3 py-2.5">
+              <input type="text" data-field="pilot_callsign" value="${escapeHtml(callsignVal)}" placeholder="Enter callsign..." class="w-40 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-semibold text-white" />
+            </td>
+            <td class="px-3 py-2.5">
+              <input type="text" data-field="spoken_callsign" value="${escapeHtml(spokenVal)}" placeholder="Optional phonetic" class="w-36 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200" />
+            </td>
+            <td class="px-3 py-2.5">
+              <input type="number" min="1" max="99" data-field="race_number" value="${escapeHtml(p.race_number ?? "")}" placeholder="1-99" class="w-20 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-sky-300" />
+            </td>
+            <td class="px-3 py-2.5">
+              <select data-field="license_tier" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
+                <option value="Rookie Trial" ${tierVal === "Rookie Trial" ? "selected" : ""}>Rookie Trial</option>
+                <option value="Club Licensed" ${tierVal === "Club Licensed" ? "selected" : ""}>Club Licensed</option>
+                <option value="Pro Superlicense" ${tierVal === "Pro Superlicense" ? "selected" : ""}>Pro Superlicense</option>
+              </select>
+            </td>
+            <td class="px-3 py-2.5">
+              <label class="inline-flex cursor-pointer items-center gap-2 font-mono text-xs">
+                <input type="checkbox" data-field="is_race_official" ${p.is_race_official ? "checked" : ""} class="h-4 w-4 accent-rose-500" />
+                <span class="${p.is_race_official ? "text-emerald-300 font-bold" : "text-slate-400"}">${p.is_race_official ? "OFFICIAL" : "Pilot"}</span>
+              </label>
+            </td>
+            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400" title="${escapeHtml(p.user_id)}">
+              ${escapeHtml(String(p.user_id || "").slice(0, 8))}…
+            </td>
+            <td class="px-3 py-2.5 text-right">
+              <button type="button" class="save-pilot-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function savePilotRow(tr) {
+      if (!supabaseClient || !tr) return;
+      const userId = tr.dataset.userId;
+      const pilotCallsign = tr.querySelector('[data-field="pilot_callsign"]').value.trim();
+      const spokenCallsign = tr.querySelector('[data-field="spoken_callsign"]').value.trim();
+      const rawNum = tr.querySelector('[data-field="race_number"]').value.trim();
+      const raceNumber = rawNum === "" ? null : Number(rawNum);
+      const licenseTier = tr.querySelector('[data-field="license_tier"]').value;
+      const isRaceOfficial = tr.querySelector('[data-field="is_race_official"]').checked;
+
+      if (!pilotCallsign) {
+        showToast("Pilot callsign cannot be empty.", true);
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("pilots")
+        .update({
+          pilot_callsign: pilotCallsign,
+          spoken_callsign: spokenCallsign,
+          race_number: raceNumber,
+          license_tier: licenseTier,
+          is_race_official: isRaceOfficial,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", userId);
+
+      if (error) {
+        showToast(`Failed to save pilot: ${error.message}`, true);
+        return;
+      }
+
+      showToast(`Saved pilot '${pilotCallsign}' (${raceNumber ? `Race #${raceNumber}` : "No Race #"}).`);
+      await loadAllAdminData();
+    }
+
+    // =========================================================================
+    // 2. AIRCRAFT & BOP TABLE
+    // =========================================================================
+    function renderAircraftTable() {
+      const tbody = document.getElementById("aircraftTableBody");
+      if (allAircraft.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">No rows in public.homologated_aircraft yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = allAircraft.map((ac) => {
+        const title = ac.aircraft_title ?? ac.name ?? "";
+        const cls = ac.race_class ?? ac.class_name ?? "Aerobatic Class";
+        const ballast = ac.added_ballast_lbs ?? ac.bop_ballast_lbs ?? 0;
+        const status = ac.status ?? "CERTIFIED";
+        return `
+          <tr data-ac-id="${escapeHtml(ac.id)}" class="hover:bg-gp-bg/60">
+            <td class="px-3 py-2.5"><input type="text" data-field="aircraft_title" value="${escapeHtml(title)}" class="w-48 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-white" /></td>
+            <td class="px-3 py-2.5">
+              <select data-field="race_class" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
+                <option value="Aerobatic Class" ${cls === "Aerobatic Class" ? "selected" : ""}>Aerobatic Class</option>
+                <option value="Experimental Sport" ${cls === "Experimental Sport" ? "selected" : ""}>Experimental Sport</option>
+              </select>
+            </td>
+            <td class="px-3 py-2.5"><input type="number" data-field="added_ballast_lbs" value="${escapeHtml(ballast)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-amber-300" /></td>
+            <td class="px-3 py-2.5">
+              <select data-field="status" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
+                <option value="CERTIFIED" ${status === "CERTIFIED" ? "selected" : ""}>CERTIFIED</option>
+                <option value="BoP TRIAL" ${status === "BoP TRIAL" ? "selected" : ""}>BoP TRIAL</option>
+                <option value="SUBMITTED" ${status === "SUBMITTED" ? "selected" : ""}>SUBMITTED</option>
+                <option value="REJECTED" ${status === "REJECTED" ? "selected" : ""}>REJECTED</option>
+              </select>
+            </td>
+            <td class="px-3 py-2.5"><input type="text" data-field="notes" value="${escapeHtml(ac.notes || "")}" class="w-44 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-300" /></td>
+            <td class="px-3 py-2.5 text-right"><button type="button" class="save-ac-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button></td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function saveAircraftRow(tr) {
+      if (!supabaseClient || !tr) return;
+      const id = tr.dataset.acId;
+      const payload = {
+        aircraft_title: tr.querySelector('[data-field="aircraft_title"]').value.trim(),
+        race_class: tr.querySelector('[data-field="race_class"]').value,
+        added_ballast_lbs: Number(tr.querySelector('[data-field="added_ballast_lbs"]').value || 0),
+        status: tr.querySelector('[data-field="status"]').value,
+        notes: tr.querySelector('[data-field="notes"]').value.trim()
+      };
+      const { error } = await supabaseClient.from("homologated_aircraft").update(payload).eq("id", id);
+      if (error) {
+        showToast(`Failed to update aircraft: ${error.message}`, true);
+        return;
+      }
+      showToast(`Saved aircraft '${payload.aircraft_title}'.`);
+      await loadAllAdminData();
+    }
+
+    // =========================================================================
+    // 3. COURSES TABLE
+    // =========================================================================
+    function renderCoursesTable() {
+      const tbody = document.getElementById("coursesTableBody");
+      if (allCourses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No rows in public.courses.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = allCourses.map((c) => `
+        <tr data-course-id="${escapeHtml(c.id)}" class="hover:bg-gp-bg/60">
+          <td class="px-3 py-2.5 font-mono text-sky-300">${escapeHtml(c.id)}</td>
+          <td class="px-3 py-2.5"><input type="text" data-field="name" value="${escapeHtml(c.name || "")}" class="w-48 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-white" /></td>
+          <td class="px-3 py-2.5"><input type="text" data-field="icao" value="${escapeHtml(c.icao || "")}" class="w-20 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-slate-200" /></td>
+          <td class="px-3 py-2.5"><input type="number" data-field="ceiling_ft" value="${escapeHtml(c.ceiling_ft ?? 3500)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-amber-300" /></td>
+          <td class="px-3 py-2.5"><input type="number" data-field="gate_half_width_ft" value="${escapeHtml(c.gate_half_width_ft ?? 150)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-slate-200" /></td>
+          <td class="px-3 py-2.5"><input type="number" data-field="pylon_pass_radius_ft" value="${escapeHtml(c.pylon_pass_radius_ft ?? 250)}" class="w-24 rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 font-mono text-slate-200" /></td>
+          <td class="px-3 py-2.5 text-right"><button type="button" class="save-course-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button></td>
+        </tr>`).join("");
+    }
+
+    async function saveCourseRow(tr) {
+      if (!supabaseClient || !tr) return;
+      const id = tr.dataset.courseId;
+      const payload = {
+        name: tr.querySelector('[data-field="name"]').value.trim(),
+        icao: tr.querySelector('[data-field="icao"]').value.trim().toUpperCase(),
+        ceiling_ft: Number(tr.querySelector('[data-field="ceiling_ft"]').value || 3500),
+        gate_half_width_ft: Number(tr.querySelector('[data-field="gate_half_width_ft"]').value || 150),
+        pylon_pass_radius_ft: Number(tr.querySelector('[data-field="pylon_pass_radius_ft"]').value || 250)
+      };
+      const { error } = await supabaseClient.from("courses").update(payload).eq("id", id);
+      if (error) {
+        showToast(`Failed to update course: ${error.message}`, true);
+        return;
+      }
+      showToast(`Saved course '${payload.name}'.`);
+      await loadAllAdminData();
+    }
+
+    // =========================================================================
+    // 4. EVENTS TABLE
+    // =========================================================================
+    function renderEventsTable() {
+      const tbody = document.getElementById("eventsTableBody");
+      if (allEvents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">No rows in public.race_events.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = allEvents.map((ev) => `
+        <tr data-event-id="${escapeHtml(ev.id)}" class="hover:bg-gp-bg/60">
+          <td class="px-3 py-2.5 font-semibold text-white">${escapeHtml(ev.title || ev.id)}</td>
+          <td class="px-3 py-2.5">
+            <select data-field="event_type" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
+              <option value="OFFICIAL" ${ev.event_type === "OFFICIAL" ? "selected" : ""}>OFFICIAL</option>
+              <option value="COMMUNITY" ${ev.event_type === "COMMUNITY" ? "selected" : ""}>COMMUNITY</option>
+              <option value="AD_HOC" ${ev.event_type === "AD_HOC" ? "selected" : ""}>AD_HOC</option>
             </select>
           </td>
-          <td class="py-2.5"><button data-save-aircraft="${a.id}" type="button" class="rounded bg-sky-600 px-3 py-1 font-bold text-white">Save</button></td>
+          <td class="px-3 py-2.5 font-mono text-slate-300">${escapeHtml(ev.course_id || "-")}</td>
+          <td class="px-3 py-2.5">
+            <select data-field="status" class="rounded-lg border border-gp-border bg-gp-bg px-2.5 py-1.5 text-slate-200">
+              <option value="UPCOMING" ${ev.status === "UPCOMING" ? "selected" : ""}>UPCOMING</option>
+              <option value="LIVE" ${ev.status === "LIVE" ? "selected" : ""}>LIVE</option>
+              <option value="COMPLETED" ${ev.status === "COMPLETED" ? "selected" : ""}>COMPLETED</option>
+            </select>
+          </td>
+          <td class="px-3 py-2.5 font-mono text-amber-300">${escapeHtml(ev.current_stage || "REGISTRATION")}</td>
+          <td class="px-3 py-2.5 text-right space-x-1.5">
+            <a href="airboss.html?event=${encodeURIComponent(ev.id)}" class="inline-block rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 font-mono text-[11px] font-bold text-amber-200 hover:bg-amber-500/25">Airboss</a>
+            <button type="button" class="save-event-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button>
+          </td>
         </tr>`).join("");
+    }
 
-      document.getElementById("adminCoursesList").innerHTML = (coursesRes.data || []).map((c) => `
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gp-border bg-gp-bg p-3 text-xs">
-          <div><strong class="text-white">${escapeHtml(c.name)} (${escapeHtml(c.icao)})</strong> • Ceiling: ${c.ceiling_ft} ft</div>
-          <a href="index.html" class="font-mono text-sky-400">View on Map →</a>
-        </div>`).join("");
+    async function saveEventRow(tr) {
+      if (!supabaseClient || !tr) return;
+      const id = tr.dataset.eventId;
+      const payload = {
+        event_type: tr.querySelector('[data-field="event_type"]').value,
+        status: tr.querySelector('[data-field="status"]').value
+      };
+      const { error } = await supabaseClient.from("race_events").update(payload).eq("id", id);
+      if (error) {
+        showToast(`Failed to update event: ${error.message}`, true);
+        return;
+      }
+      showToast(`Updated event '${id}'.`);
+      await loadAllAdminData();
+    }
 
-      const sortedEvents = (eventsRes.data || []).sort((a, b) => new Date(getEventTimestamp(b) || 0) - new Date(getEventTimestamp(a) || 0));
-      document.getElementById("adminEventsList").innerHTML = sortedEvents.map((ev) => `
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gp-border bg-gp-bg p-3 text-xs">
-          <div><strong class="text-white">${escapeHtml(ev.title)}</strong> <span class="font-mono text-slate-400">(${escapeHtml(ev.event_type)} • ${escapeHtml(ev.status)})</span></div>
-          <a href="event.html?id=${encodeURIComponent(ev.id)}" class="font-mono text-sky-400">Manage Event →</a>
-        </div>`).join("");
-
-      document.getElementById("adminSettingsList").innerHTML = (settingsRes.data || []).map((s) => `
-        <div class="flex flex-wrap items-center gap-3 rounded-xl border border-gp-border bg-gp-bg p-3 text-xs">
-          <span class="w-56 font-mono text-slate-300">${escapeHtml(s.setting_key)}</span>
-          <input id="set_${escapeHtml(s.setting_key)}" type="text" value="${escapeHtml(s.setting_value)}" class="flex-1 rounded border border-gp-border bg-gp-card px-3 py-1.5 text-white" />
-          <button data-save-setting="${escapeHtml(s.setting_key)}" type="button" class="rounded bg-emerald-600 px-3 py-1.5 font-bold text-white">Save</button>
+    // =========================================================================
+    // 5. SITE SETTINGS
+    // =========================================================================
+    function renderSettingsList() {
+      const box = document.getElementById("siteSettingsList");
+      if (allSettings.length === 0) {
+        box.innerHTML = `<div class="rounded-xl border border-gp-border bg-gp-bg p-4 text-center text-xs text-slate-400">No rows in public.site_settings.</div>`;
+        return;
+      }
+      box.innerHTML = allSettings.map((s) => `
+        <div data-setting-key="${escapeHtml(s.setting_key)}" class="flex flex-col justify-between gap-3 rounded-xl border border-gp-border bg-gp-bg p-3.5 sm:flex-row sm:items-center">
+          <div class="font-mono text-xs font-bold text-sky-300">${escapeHtml(s.setting_key)}</div>
+          <div class="flex flex-1 items-center gap-2 sm:max-w-lg">
+            <input type="text" data-field="setting_value" value="${escapeHtml(s.setting_value ?? "")}" class="flex-1 rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs text-white" />
+            <button type="button" class="save-setting-btn rounded-lg bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white hover:bg-emerald-500">Save</button>
+          </div>
         </div>`).join("");
     }
 
-    document.addEventListener("click", async (e) => {
-      const pilotId = e.target.dataset?.savePilot;
-      if (pilotId && supabaseClient) {
-        const numVal = document.getElementById(`pnum_${pilotId}`).value;
-        const isOff = document.getElementById(`poff_${pilotId}`).checked;
-        const { error } = await supabaseClient.from("pilots").update({
-          race_number: numVal ? Number(numVal) : null,
-          is_race_official: isOff
-        }).eq("id", pilotId);
-        showToast(error ? `Error: ${error.message}` : "✓ Pilot updated.");
+    async function saveSettingRow(rowEl) {
+      if (!supabaseClient || !rowEl) return;
+      const key = rowEl.dataset.settingKey;
+      const val = rowEl.querySelector('[data-field="setting_value"]').value;
+      const { error } = await supabaseClient
+        .from("site_settings")
+        .upsert({ setting_key: key, setting_value: val, updated_at: new Date().toISOString() });
+      if (error) {
+        showToast(`Failed to save setting '${key}': ${error.message}`, true);
+        return;
       }
+      showToast(`Saved setting '${key}'.`);
+      await loadAllAdminData();
+    }
 
-      const aircraftId = e.target.dataset?.saveAircraft;
-      if (aircraftId && supabaseClient) {
-        const { error } = await supabaseClient.from("homologated_aircraft").update({
-          bop_ballast_lbs: Number(document.getElementById(`abop_${aircraftId}`).value || 0),
-          status: document.getElementById(`ast_${aircraftId}`).value
-        }).eq("id", aircraftId);
-        showToast(error ? `Error: ${error.message}` : "✓ Aircraft BoP updated.");
-      }
-
-      const settingKey = e.target.dataset?.saveSetting;
-      if (settingKey && supabaseClient) {
-        const val = document.getElementById(`set_${settingKey}`).value;
-        const { error } = await supabaseClient.from("site_settings").upsert({ setting_key: settingKey, setting_value: val });
-        showToast(error ? `Error: ${error.message}` : `✓ Saved ${settingKey}.`);
-      }
-    });
-
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
     document.addEventListener("DOMContentLoaded", async () => {
+      // Tab switching
       document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll(".admin-tab-btn").forEach((b) => b.className = "admin-tab-btn rounded-xl border border-gp-border bg-gp-card px-4 py-2 text-xs font-semibold text-slate-300");
-          btn.className = "admin-tab-btn rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950";
+          const target = btn.dataset.tab;
+          document.querySelectorAll(".admin-tab-btn").forEach((b) => {
+            b.className = "admin-tab-btn rounded-xl border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold uppercase text-slate-300 hover:text-white";
+          });
+          btn.className = "admin-tab-btn rounded-xl border border-sky-400 bg-sky-500/20 px-4 py-2 text-xs font-bold uppercase text-white";
           document.querySelectorAll(".admin-panel").forEach((p) => p.classList.add("hidden"));
-          document.getElementById(`tab-${btn.dataset.tab}`)?.classList.remove("hidden");
+          document.getElementById(`tab-${target}`)?.classList.remove("hidden");
         });
       });
-      document.getElementById("refreshAdminBtn").addEventListener("click", loadAllAdminData);
-      await initSharedAuth();
+
+      document.getElementById("pilotSearchInput")?.addEventListener("input", renderPilotsTable);
+      document.getElementById("refreshDbBtn")?.addEventListener("click", loadAllAdminData);
+
+      document.getElementById("btnAddAircraftRow")?.addEventListener("click", async () => {
+        if (!supabaseClient) return;
+        const { error } = await supabaseClient.from("homologated_aircraft").insert({
+          aircraft_title: "New Aircraft",
+          race_class: "Aerobatic Class",
+          added_ballast_lbs: 0,
+          status: "SUBMITTED",
+          notes: ""
+        });
+        if (error) {
+          showToast(`Unable to add aircraft: ${error.message}`, true);
+          return;
+        }
+        showToast("Added new aircraft row.");
+        await loadAllAdminData();
+      });
+
+      // Delegated row saves
+      document.addEventListener("click", async (e) => {
+        if (e.target.closest(".save-pilot-btn")) await savePilotRow(e.target.closest("tr"));
+        else if (e.target.closest(".save-ac-btn")) await saveAircraftRow(e.target.closest("tr"));
+        else if (e.target.closest(".save-course-btn")) await saveCourseRow(e.target.closest("tr"));
+        else if (e.target.closest(".save-event-btn")) await saveEventRow(e.target.closest("tr"));
+        else if (e.target.closest(".save-setting-btn")) await saveSettingRow(e.target.closest("[data-setting-key]"));
+      });
+
+      await initAuth();
+      await loadAllAdminData();
     });
   </script>
 </body>
