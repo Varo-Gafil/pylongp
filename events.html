@@ -1,390 +1,491 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PylonGP | Events Directory, Brackets &amp; Race Organizer</title>
-
-  <!-- Google Fonts: Exo 2, Inter & JetBrains Mono -->
+  <title>PylonGP — Events Directory &amp; Race Organizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['"Exo 2"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["'Exo 2'", "Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
           },
           colors: {
             gp: {
-              red: '#E11D48',
-              redHover: '#BE123C',
-              carbon: '#0B0E14',
-              panel: '#121722',
-              border: '#1F2937',
-              accent: '#38BDF8',
+              bg: "#07090d",
+              surface: "#0e131b",
+              card: "#131924",
+              border: "#222c3d",
+              red: "#e11d48",
+              blue: "#0ea5e9",
+              amber: "#f59e0b",
+              emerald: "#10b981"
             }
           }
         }
       }
     };
   </script>
-
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
-    .carbon-bg {
-      background-color: #0B0E14;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.12), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 35%),
-        linear-gradient(45deg, #0f131c 25%, transparent 25%),
-        linear-gradient(-45deg, #0f131c 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #0f131c 75%),
-        linear-gradient(-45deg, transparent 75%, #0f131c 75%);
-      background-size: 100% 100%, 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
-      background-position: 0 0, 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+    body {
+      background-color: #07090d;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
     }
 
-    @keyframes pulse-live {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.25); }
+    .carbon-bg {
+      background-color: #090c11;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
     }
-    .live-dot {
-      animation: pulse-live 1.6s infinite ease-in-out;
+
+    .brand-wordmark {
+      font-family: "Exo 2", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 1;
     }
   </style>
 </head>
-<body class="carbon-bg text-gray-100 antialiased selection:bg-gp-red selection:text-white overflow-x-hidden">
-
-  <!-- =======================================================================
-       1. HEADER & NAVIGATION
-       ======================================================================= -->
-  <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#0B0E14]/95 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-      <a href="index.html" class="flex items-center gap-3 group">
-        <img src="logo-badge.png" alt="PylonGP" class="h-9 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-        <span class="hidden font-display text-2xl font-black italic tracking-tight text-white">
-          P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+<body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="group flex items-center gap-2.5">
+          <img
+            src="logo-badge.png"
+            alt="PylonGP"
+            class="h-10 w-auto rounded-full object-contain"
+            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
+          />
+          <span
+            id="headerBadgeFallback"
+            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow"
+          >
+            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+          </span>
+        </a>
+        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-slate-400 md:inline">
+          Events &amp; Race Calendar
         </span>
-        <span class="hidden sm:inline-block rounded-md border border-gray-700 bg-gray-900 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-gray-300">
-          Events &amp; Race Organizer
-        </span>
-      </a>
+      </div>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-300">
-        <a href="index.html" class="hover:text-white transition-colors">&larr; Home &amp; Live Map</a>
-        <a href="index.html#official-series" class="hover:text-white transition-colors">Official Series</a>
-        <a href="#events-directory" class="text-white font-bold">Events Directory</a>
-        <a href="classes.html" class="hover:text-white transition-colors">Classes &amp; Homologation</a>
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
+        <a href="index.html" class="transition hover:text-white">Live Map</a>
+        <a href="events.html" class="font-semibold text-white">Events</a>
+        <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
+        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
+        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+          Airboss
+        </a>
+        <a href="admin.html" id="adminNavLink" class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
+          Admin
+        </a>
       </nav>
 
       <div class="flex items-center gap-2.5">
-        <a id="airbossNavLink" href="airboss.html" class="hidden items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-amber-300 hover:bg-amber-500/25 transition-all">
-          &#127903;&#65039; Airboss
-        </a>
-        <button onclick="openCreateEventModal()" class="rounded-lg bg-gp-red px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
-          + Create Event
-        </button>
-        <button id="discordAuthBtn" onclick="handleDiscordAuthClick()" class="inline-flex items-center gap-2 rounded-lg bg-[#5865F2] px-3.5 py-2 text-xs sm:text-sm font-bold text-white hover:bg-[#4752C4] transition-all">
-          <span id="discordAuthBtnText">Pilot Login</span>
+        <button
+          id="discordAuthBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
+        >
+          <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z" />
+          </svg>
+          <span id="discordAuthLabel">Pilot Login</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- =======================================================================
-       2. EVENTS HERO BANNER
-       ======================================================================= -->
-  <section class="border-b border-gray-800/80 py-10 sm:py-12">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div class="max-w-2xl">
-          <div class="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-bold text-indigo-300 mb-3">
-            OFFICIAL CHAMPIONSHIP SERIES + COMMUNITY &amp; AD-HOC LOBBIES
-          </div>
-          <h1 class="font-display text-3xl sm:text-5xl font-black italic tracking-tight text-white">
-            <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> RACE EVENTS &amp; LOBBIES
-          </h1>
-          <p class="mt-2.5 text-sm sm:text-base text-gray-300 leading-relaxed">
-            Browse live and scheduled <strong class="text-white">Official PylonGP</strong> rounds, enter player-hosted scheduled tournaments, or spin up an instant <strong class="text-amber-300">Ad-Hoc</strong> pick-up race with automated heats.
-          </p>
+  <!-- Page Hero -->
+  <section class="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-6">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          Official Rounds • Community Races • Ad-Hoc Lobbies
         </div>
+        <h1 class="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">
+          P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span> Race Calendar &amp; Lobbies
+        </h1>
+        <p class="mt-3 text-sm text-slate-300 sm:text-base">
+          Select any event below to open its dedicated race page, inspect the circuit and entry grid, check in to race, or launch Airboss race control.
+        </p>
+      </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <a href="#events-directory" class="rounded-xl border border-gray-700 bg-[#121722] px-5 py-3 text-sm font-bold text-white hover:border-gray-500 transition-all">
-            Browse Race Calendar
-          </a>
-          <button onclick="openCreateEventModal()" class="rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/60 hover:bg-gp-redHover transition-all">
-            + Host New Event
-          </button>
-        </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="browseCalendarBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl border border-gp-border bg-gp-card px-5 py-3 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800"
+        >
+          Browse Race Calendar
+        </button>
+        <button
+          id="openCreateEventBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-gp-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-950/50 transition hover:bg-rose-500"
+        >
+          + Create Event
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- =======================================================================
-       3. FILTERABLE EVENTS DIRECTORY
-       ======================================================================= -->
-  <section id="events-directory" class="py-10 sm:py-12 border-b border-gray-800/80">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-
-      <!-- HIGHLIGHTED OFFICIAL PYLONGP SERIES SECTION -->
-      <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2.5">
-            <span class="rounded-lg bg-rose-500/20 border border-rose-500/40 px-2.5 py-1 font-mono text-xs font-black text-rose-300">
-              &#127942; SANCTIONED CHAMPIONSHIP
-            </span>
-            <h2 class="font-display text-2xl sm:text-3xl font-black italic uppercase text-white">
-              Official <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> Events
+  <!-- Official PylonGP Events Spotlight -->
+  <section class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+    <div class="rounded-3xl border border-gp-red/40 bg-gradient-to-br from-rose-950/25 via-gp-card to-gp-surface p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border/80 pb-4">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-3 w-3 rounded-full bg-gp-red"></span>
+          <div>
+            <h2 class="font-display text-lg font-extrabold tracking-wide text-white">
+              Official P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span> Championship Events
             </h2>
+            <p class="text-xs text-slate-400">
+              Sanctioned series rounds with qualifying, 8-aircraft heats, and Bronze → Silver → Gold finals
+            </p>
           </div>
-          <span class="font-mono text-xs text-gray-400">Click any event to open its dedicated race page</span>
         </div>
-
-        <div id="officialEventsHighlightGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <!-- Populated by JS -->
-        </div>
+        <span id="officialCountBadge" class="rounded-full border border-gp-red/40 bg-gp-red/15 px-3 py-1 font-mono text-xs font-bold text-rose-200">
+          0 Official Events
+        </span>
       </div>
 
-      <!-- ALL SCHEDULED COMMUNITY & AD-HOC EVENTS -->
-      <div>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6 pt-6 border-t border-gray-800/80">
-          <!-- Category Filter Tabs -->
-          <div class="flex flex-wrap gap-2" id="eventFilterTabs">
-            <button onclick="setEventFilter('ALL')" data-filter="ALL" class="filter-tab rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase text-gray-950">
-              All Scheduled &amp; Lobbies
-            </button>
-            <button onclick="setEventFilter('LIVE')" data-filter="LIVE" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-              &#9679; Live Now
-            </button>
-            <button onclick="setEventFilter('COMMUNITY')" data-filter="COMMUNITY" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-              Community Scheduled
-            </button>
-            <button onclick="setEventFilter('ADHOC')" data-filter="ADHOC" class="filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-              &#9889; Ad-Hoc Lobbies
-            </button>
-          </div>
-
-          <div class="text-xs font-mono text-gray-400" id="eventsCountLabel">
-            Showing scheduled &amp; community events
-          </div>
-        </div>
-
-        <!-- Community & Ad-Hoc Events Grid -->
-        <div id="eventsDirectoryGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <!-- Populated by JS -->
+      <div id="officialEventsHighlightGrid" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div class="col-span-full rounded-2xl border border-gp-border/70 bg-gp-bg/60 p-6 text-center text-xs text-slate-400">
+          Loading official events from Supabase...
         </div>
       </div>
     </div>
   </section>
 
-  <!-- =======================================================================
-       4. FOOTER
-       ======================================================================= -->
-  <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
-      <div class="flex items-center gap-2.5">
-        <img src="logo-wordmark.png" alt="PylonGP" class="h-5 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-        <span class="hidden font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
-        <span>&bull; Official &amp; Community Event Engine</span>
+  <!-- All Scheduled & Community / Ad-Hoc Events Directory -->
+  <section id="events-directory" class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gp-border pb-4">
+      <div>
+        <h2 class="font-display text-xl font-bold text-white">
+          Scheduled Community Events &amp; Ad-Hoc Lobbies
+        </h2>
+        <p class="text-xs text-slate-400">
+          Filter by race format or status and click any card to view its dedicated event page
+        </p>
       </div>
-      <div class="flex items-center gap-4">
-        <a href="index.html" class="hover:text-gray-300">Home &amp; Live Map</a>
-        <a href="classes.html" class="hover:text-gray-300">Classes &amp; Homologation</a>
-        <a href="airboss.html" class="hover:text-gray-300">Airboss Console</a>
+
+      <div class="flex flex-wrap items-center gap-2" id="filterPills">
+        <button data-filter="ALL" type="button" class="filter-btn rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950">
+          All Events
+        </button>
+        <button data-filter="LIVE" type="button" class="filter-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+          Live Now
+        </button>
+        <button data-filter="COMMUNITY" type="button" class="filter-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+          Community Scheduled
+        </button>
+        <button data-filter="ADHOC" type="button" class="filter-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+          Ad-Hoc Lobbies
+        </button>
+        <button data-filter="COMPLETED" type="button" class="filter-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+          Completed
+        </button>
+      </div>
+    </div>
+
+    <div id="eventsDirectoryGrid" class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div class="col-span-full rounded-2xl border border-gp-border/70 bg-gp-card/60 p-8 text-center text-xs text-slate-400">
+        Loading events directory...
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-gp-border bg-gp-surface/80 py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6">
+      <div class="flex items-center gap-3">
+        <img
+          src="logo-wordmark.png"
+          alt="PylonGP"
+          class="h-6 w-auto object-contain"
+          onerror="this.classList.add('hidden'); document.getElementById('footerWordmarkFallback').classList.remove('hidden');"
+        />
+        <span id="footerWordmarkFallback" class="brand-wordmark hidden text-lg text-white">
+          P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+        </span>
+        <span class="text-xs text-slate-400">MSFS 2024 Closed-Course Pylon Racing</span>
+      </div>
+      <div class="flex items-center gap-5 text-xs font-medium text-slate-400">
+        <a href="index.html" class="transition hover:text-white">Live Map</a>
+        <a href="events.html" class="transition hover:text-white">Events</a>
+        <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
       </div>
     </div>
   </footer>
 
-  <!-- =======================================================================
-       6. CREATE EVENT MODAL (OFFICIAL, PLAYER SCHEDULED, OR AD-HOC)
-       ======================================================================= -->
+  <!-- Create Event Modal -->
   <div id="createEventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-lg rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
-        <h3 class="font-display text-lg font-extrabold uppercase text-white">Create PylonGP Race Event</h3>
-        <button onclick="closeCreateEventModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">&#10005;</button>
+    <div class="w-full max-w-lg rounded-2xl border border-gp-border bg-gp-card p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gp-border pb-3">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">
+            Create &amp; Schedule Race Event
+          </h3>
+          <p class="text-xs text-slate-400">
+            Publish a community scheduled race, ad-hoc lobby, or official round
+          </p>
+        </div>
+        <button id="closeCreateEventBtn" type="button" class="text-slate-400 hover:text-white">✕</button>
       </div>
 
-      <div class="space-y-3.5">
+      <form id="createEventForm" class="mt-4 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Event Name</label>
-          <input id="newEvTitle" type="text" placeholder="e.g. Friday Night Mojave Shootout" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Event Title
+          </label>
+          <input
+            id="eventTitleInput"
+            type="text"
+            required
+            placeholder="e.g. Mojave Friday Night Shootout"
+            class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+          />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Event Type</label>
-            <select id="newEvType" onchange="toggleScheduleInput()" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-gp-red focus:outline-none">
-              <option value="ADHOC">&#9889; Player Ad-Hoc (Start Now)</option>
-              <option value="COMMUNITY">&#128197; Player Scheduled Event</option>
-              <option value="OFFICIAL">&#127942; Official PylonGP Series (Officials)</option>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Event Type
+            </label>
+            <select
+              id="eventTypeInput"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+            >
+              <option value="COMMUNITY">Community Scheduled</option>
+              <option value="ADHOC">Ad-Hoc Lobby (Open Now)</option>
+              <option value="OFFICIAL" id="officialTypeOption" disabled>Official Series (Officials Only)</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Venue / Circuit</label>
-            <select id="newEvVenue" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-gp-red focus:outline-none">
-              <option value="kmhv_aero_1">KMHV &bull; Mojave Aerobatic Circuit</option>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Circuit / Course
+            </label>
+            <select
+              id="eventCourseInput"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+            >
+              <option value="kmhv_aero_1">KMHV Aerobatic Circuit (KMHV)</option>
             </select>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Aircraft Class (BoP Enforced)</label>
-            <select id="newEvClass" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-gp-red focus:outline-none">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Race Class
+            </label>
+            <select
+              id="eventClassInput"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+            >
               <option value="Aerobatic Class">Aerobatic Class</option>
-              <option value="Experimental Sport Class">Experimental Sport Class</option>
+              <option value="Experimental Sport">Experimental Sport</option>
+              <option value="Open / Multi-Class">Open / Multi-Class</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Start Procedure</label>
-            <select id="newEvStart" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-gp-red focus:outline-none">
-              <option value="Standing Runway Grid">Standing Runway Grid</option>
-              <option value="Rolling Departure Loiter">Rolling Departure Loiter</option>
-            </select>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Start Time (Local)
+            </label>
+            <input
+              id="eventStartInput"
+              type="datetime-local"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
+            />
           </div>
         </div>
 
-        <div id="scheduleDateWrapper" class="hidden">
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Scheduled Date &amp; Time (ISO / UTC)</label>
-          <input id="newEvDateTime" type="datetime-local" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-gp-red focus:outline-none" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Max Pilots Per Heat
+            </label>
+            <input
+              id="eventMaxHeatInput"
+              type="number"
+              min="2"
+              max="12"
+              value="8"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 font-mono text-sm text-white focus:border-sky-400 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Laps Per Heat
+            </label>
+            <input
+              id="eventLapsInput"
+              type="number"
+              min="1"
+              max="20"
+              value="5"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 font-mono text-sm text-white focus:border-sky-400 focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div id="createEvFeedback" class="text-xs text-amber-400 hidden"></div>
-      </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Briefing / Lobby Notes
+          </label>
+          <textarea
+            id="eventNotesInput"
+            rows="2"
+            placeholder="Server region, Discord voice channel, BoP ballast notes..."
+            class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+          ></textarea>
+        </div>
 
-      <div class="mt-5 flex justify-end gap-2">
-        <button onclick="closeCreateEventModal()" class="rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white">
-          Cancel
-        </button>
-        <button onclick="publishNewEvent()" class="rounded-lg bg-gp-red px-4 py-2 text-xs font-bold text-white hover:bg-gp-redHover">
-          Publish Event
-        </button>
-      </div>
+        <div id="createEventStatus" class="text-xs text-rose-300"></div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button
+            id="cancelCreateEventBtn"
+            type="button"
+            class="rounded-lg border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="rounded-lg bg-gp-red px-5 py-2 text-xs font-bold text-white transition hover:bg-rose-500"
+          >
+            Publish Event
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- =======================================================================
-       6B. DISCORD PILOT PROFILE & RACE NUMBER MODAL
-       ======================================================================= -->
-  <div id="pilotProfileModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
-    <div class="w-full max-w-md my-auto rounded-2xl border border-indigo-500/40 bg-[#121722] p-6 sm:p-7 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-5">
-        <h3 class="font-display text-lg font-extrabold uppercase text-white">Pilot Profile &amp; Race Number</h3>
-        <button onclick="closePilotProfileModal()" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">&#10005;</button>
-      </div>
-      <div id="pilotProfileDiscordInfo" class="mb-4 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-300 font-mono">
-        Connected via Discord
-      </div>
-      <div class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Pilot Callsign (Matches C# Client)</label>
-          <input id="profileCallsignInput" type="text" placeholder="e.g. sryth" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3.5 py-2.5 font-mono text-sm text-gray-100 focus:border-indigo-400 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Assigned Race Number (1 &ndash; 99)</label>
-          <input id="profileRaceNumberInput" type="number" min="1" max="99" placeholder="07" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3.5 py-2.5 font-mono text-sm text-gray-100 focus:border-indigo-400 focus:outline-none" />
-          <p class="mt-1.5 text-[11px] text-gray-400">Used by Virtual Airboss for standardized <code class="text-gray-200">"Race ##"</code> radio callouts.</p>
-        </div>
-        <div id="profileSaveFeedback" class="text-xs text-amber-400 hidden"></div>
-      </div>
-      <div class="mt-6 flex items-center justify-between gap-3 pt-4 border-t border-gray-800">
-        <button onclick="signOutPilot()" class="rounded-lg border border-gray-700 px-3.5 py-2.5 text-xs font-semibold text-gray-400 hover:text-white">
-          Sign Out
-        </button>
-        <button onclick="savePilotProfile()" class="rounded-lg bg-[#5865F2] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4752C4]">
-          Save Pilot Profile
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       7. JAVASCRIPT ENGINE
-       ======================================================================= -->
   <script>
     const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
-    let supabaseClient = null;
-    let currentAuthUser = null;
-    let currentPilotProfile = null;
-    let activeFilter = "ALL";
-    let lastDbLoadError = "";
-    let eventsList = [];
 
-    function escapeHtml(str) {
-      return String(str ?? "")
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let allEvents = [];
+    let entryCountsByEvent = new Map();
+    let coursesMap = new Map();
+    let activeFilter = "ALL";
+    let currentUser = null;
+    let currentPilotProfile = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function normalizeDbEventRow(row, entriesCount) {
-      return {
-        id: row.id,
-        title: row.title,
-        type: row.event_type || "COMMUNITY",
-        status: row.status || "UPCOMING",
-        courseId: row.course_id || "kmhv_aero_1",
-        raceClass: row.race_class || "Aerobatic Class",
-        startMode: row.start_mode || "Standing Runway Grid",
-        currentStage: row.current_stage || "REGISTRATION_OPEN",
-        scheduledAt: row.scheduled_at,
-        entriesCount: entriesCount || 0
-      };
+    function formatEventDate(isoString) {
+      if (!isoString) return "Open / Ad-Hoc";
+      const dt = new Date(isoString);
+      if (Number.isNaN(dt.getTime())) return "Schedule TBA";
+      return dt.toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
     }
 
-    function renderEventCard(ev) {
-      const isOfficial = ev.type === "OFFICIAL";
-      const isLive = ev.status === "LIVE";
-      const statusBadge = isLive
-        ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE NOW</span>`
-        : ev.status === "COMPLETED"
-          ? `<span class="rounded-full bg-gray-800 px-2.5 py-0.5 font-mono text-[10px] font-bold text-gray-400">COMPLETED</span>`
-          : `<span class="rounded-full bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">UPCOMING</span>`;
+    function buildStatusBadge(status) {
+      const norm = String(status || "UPCOMING").toUpperCase();
+      if (norm === "LIVE") {
+        return `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>LIVE</span>`;
+      }
+      if (norm === "COMPLETED") {
+        return `<span class="rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-400">COMPLETED</span>`;
+      }
+      return `<span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-300">${escapeHtml(norm)}</span>`;
+    }
 
-      const typeBadge = isOfficial
-        ? `<span class="rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">&#127942; OFFICIAL SERIES</span>`
-        : ev.type === "ADHOC"
-          ? `<span class="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">&#9889; AD-HOC LOBBY</span>`
-          : `<span class="rounded bg-indigo-500/20 border border-indigo-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-300">&#128197; COMMUNITY EVENT</span>`;
+    function buildTypeBadge(eventType) {
+      const norm = String(eventType || "COMMUNITY").toUpperCase();
+      if (norm === "OFFICIAL") {
+        return `<span class="rounded bg-gp-red/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-rose-300">Official Series</span>`;
+      }
+      if (norm === "ADHOC") {
+        return `<span class="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">Ad-Hoc Lobby</span>`;
+      }
+      return `<span class="rounded bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-indigo-300">Community</span>`;
+    }
 
-      const scheduleLabel = ev.scheduledAt
-        ? new Date(ev.scheduledAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-        : ev.status === "LIVE"
-          ? "Active Session"
-          : "Open Registration";
+    function renderEventCard(ev, isSpotlight = false) {
+      const course = coursesMap.get(ev.course_id);
+      const courseLabel = course ? `${course.icao} • ${course.name}` : (ev.course_id || "Circuit TBA");
+      const entryCount = entryCountsByEvent.get(ev.id) || 0;
+      const borderClass = isSpotlight
+        ? "border-gp-red/45 hover:border-gp-red"
+        : "border-gp-border hover:border-sky-400/60";
 
       return `
-        <a href="event.html?id=${encodeURIComponent(ev.id)}" class="group block rounded-2xl border ${isOfficial ? "border-rose-500/35 bg-gradient-to-br from-rose-950/25 via-[#121722] to-[#121722]" : "border-gray-800 bg-[#121722]"} p-5 shadow-xl hover:border-gray-600 transition-all">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            ${typeBadge}
-            ${statusBadge}
+        <a
+          href="event.html?id=${encodeURIComponent(ev.id)}"
+          class="group flex flex-col justify-between rounded-2xl border ${borderClass} bg-gp-bg/85 p-5 shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-900/95"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${buildTypeBadge(ev.event_type)}
+                ${buildStatusBadge(ev.status)}
+              </div>
+              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(formatEventDate(ev.start_time_utc))}</span>
+            </div>
+
+            <h3 class="mt-3 font-display text-lg font-extrabold text-white transition group-hover:text-sky-300">
+              ${escapeHtml(ev.title || "Untitled Race Event")}
+            </h3>
+
+            <p class="mt-1 text-xs font-medium text-slate-300">
+              ${escapeHtml(courseLabel)}
+            </p>
+
+            ${ev.description ? `<p class="mt-2 line-clamp-2 text-xs text-slate-400">${escapeHtml(ev.description)}</p>` : ""}
           </div>
-          <h3 class="font-display text-xl font-black italic uppercase text-white group-hover:text-rose-200 transition-colors">
-            ${escapeHtml(ev.title)}
-          </h3>
-          <p class="mt-1.5 font-mono text-xs text-gray-400">
-            Venue: ${escapeHtml(ev.courseId.toUpperCase())} &bull; ${escapeHtml(ev.raceClass)}
-          </p>
-          <div class="mt-4 pt-3.5 border-t border-gray-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span class="text-gray-300">${escapeHtml(ev.startMode)} &bull; ${escapeHtml(scheduleLabel)}</span>
-            <span class="font-bold text-sky-400 group-hover:translate-x-0.5 transition-transform">
-              ${ev.entriesCount} Checked In &rarr;
+
+          <div class="mt-4 flex items-center justify-between border-t border-gp-border/80 pt-3 text-xs">
+            <div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+              <span>${escapeHtml(ev.race_class || "Aerobatic")}</span>
+              <span>•</span>
+              <span>${entryCount} Pilots</span>
+            </div>
+            <span class="font-mono text-xs font-bold text-sky-400 group-hover:text-sky-300">
+              Event Page →
             </span>
           </div>
         </a>
@@ -394,89 +495,169 @@
     function renderEventsDirectory() {
       const officialGrid = document.getElementById("officialEventsHighlightGrid");
       const grid = document.getElementById("eventsDirectoryGrid");
-      const countLabel = document.getElementById("eventsCountLabel");
+      const officialBadge = document.getElementById("officialCountBadge");
       if (!officialGrid || !grid) return;
 
-      const officialEvents = eventsList.filter(ev => ev.type === "OFFICIAL");
-      const emptyOfficialMsg = lastDbLoadError
-        ? `<span class="text-amber-300 font-bold">${escapeHtml(lastDbLoadError)}</span>`
-        : `No Official Series events found in database.`;
+      const officialEvents = allEvents.filter(
+        (ev) => String(ev.event_type || "").toUpperCase() === "OFFICIAL"
+      );
 
-      officialGrid.innerHTML = officialEvents.length === 0
-        ? `<div class="col-span-full rounded-2xl border border-dashed border-gray-800 bg-[#121722]/60 p-8 text-center text-xs text-gray-400">${emptyOfficialMsg}</div>`
-        : officialEvents.map(renderEventCard).join("");
+      if (officialBadge) {
+        officialBadge.textContent = `${officialEvents.length} Official Event${officialEvents.length === 1 ? "" : "s"}`;
+      }
 
-      const nonOfficial = eventsList.filter(ev => ev.type !== "OFFICIAL");
-      const filtered = nonOfficial.filter(ev => {
+      if (officialEvents.length === 0) {
+        officialGrid.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-gp-border/70 bg-gp-bg/60 p-6 text-center text-xs text-slate-400">
+            No official PylonGP series rounds are currently posted. Check back soon or browse community lobbies below.
+          </div>
+        `;
+      } else {
+        officialGrid.innerHTML = officialEvents.map((ev) => renderEventCard(ev, true)).join("");
+      }
+
+      const filtered = allEvents.filter((ev) => {
+        const type = String(ev.event_type || "COMMUNITY").toUpperCase();
+        const status = String(ev.status || "UPCOMING").toUpperCase();
+
         if (activeFilter === "ALL") return true;
-        if (activeFilter === "LIVE") return ev.status === "LIVE";
-        return ev.type === activeFilter;
+        if (activeFilter === "LIVE") return status === "LIVE";
+        if (activeFilter === "COMPLETED") return status === "COMPLETED";
+        if (activeFilter === "COMMUNITY") return type === "COMMUNITY";
+        if (activeFilter === "ADHOC") return type === "ADHOC";
+        return true;
       });
 
-      const emptyOtherMsg = lastDbLoadError
-        ? `<span class="text-amber-300 font-bold">${escapeHtml(lastDbLoadError)}</span>`
-        : `No community or ad-hoc events found in database for this filter.`;
-
-      grid.innerHTML = filtered.length === 0
-        ? `<div class="col-span-full rounded-2xl border border-dashed border-gray-800 bg-[#121722]/60 p-8 text-center text-xs text-gray-400">${emptyOtherMsg}</div>`
-        : filtered.map(renderEventCard).join("");
-
-      if (countLabel) {
-        countLabel.textContent = `Showing ${filtered.length} community/ad-hoc event${filtered.length === 1 ? "" : "s"}`;
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-gp-border/70 bg-gp-card/60 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-200">No events match this filter.</p>
+            <p class="mt-1 text-xs text-slate-400">Switch filters above or click <strong>+ Create Event</strong> to host a new race.</p>
+          </div>
+        `;
+        return;
       }
+
+      grid.innerHTML = filtered.map((ev) => renderEventCard(ev, false)).join("");
     }
 
-    function setEventFilter(filterKey) {
-      activeFilter = filterKey;
-      document.querySelectorAll(".filter-tab").forEach(btn => {
-        const isMatch = btn.getAttribute("data-filter") === filterKey;
-        btn.className = isMatch
-          ? "filter-tab rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase text-gray-950"
-          : "filter-tab rounded-xl border border-gray-700 bg-[#121722] px-3.5 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500";
+    async function loadCoursesCatalog() {
+      if (!supabaseClient) return;
+      const { data } = await supabaseClient
+        .from("courses")
+        .select("*")
+        .order("name", { ascending: true });
+
+      if (!Array.isArray(data) || data.length === 0) return;
+
+      const select = document.getElementById("eventCourseInput");
+      select.innerHTML = "";
+      coursesMap.clear();
+
+      data.forEach((course) => {
+        coursesMap.set(course.id, course);
+        const opt = document.createElement("option");
+        opt.value = course.id;
+        opt.textContent = `${course.name} (${course.icao})`;
+        select.appendChild(opt);
       });
-      renderEventsDirectory();
     }
 
     async function loadEventsFromSupabase() {
       if (!supabaseClient) return;
-      try {
-        const [{ data: evRows, error: evErr }, { data: entries }, { data: courses }] = await Promise.all([
-          supabaseClient.from("race_events").select("*").order("created_at", { ascending: true }),
-          supabaseClient.from("heat_entries").select("event_id"),
-          supabaseClient.from("courses").select("id, icao, name").order("name", { ascending: true })
-        ]);
 
-        if (evErr) {
-          lastDbLoadError = `Supabase query error: ${evErr.message}`;
-          renderEventsDirectory();
-          return;
-        }
+      const [eventsRes, entriesRes] = await Promise.all([
+        supabaseClient
+          .from("race_events")
+          .select("*")
+          .order("start_time_utc", { ascending: true }),
+        supabaseClient
+          .from("heat_entries")
+          .select("event_id")
+      ]);
 
-        lastDbLoadError = "";
-        const entryCounts = {};
-        (entries || []).forEach(e => {
-          entryCounts[e.event_id] = (entryCounts[e.event_id] || 0) + 1;
+      if (eventsRes.error) {
+        const errHtml = `
+          <div class="col-span-full rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-200">
+            Unable to load events from Supabase: ${escapeHtml(eventsRes.error.message)}
+          </div>
+        `;
+        document.getElementById("officialEventsHighlightGrid").innerHTML = errHtml;
+        document.getElementById("eventsDirectoryGrid").innerHTML = errHtml;
+        return;
+      }
+
+      entryCountsByEvent.clear();
+      if (Array.isArray(entriesRes.data)) {
+        entriesRes.data.forEach((row) => {
+          if (row.event_id) {
+            entryCountsByEvent.set(row.event_id, (entryCountsByEvent.get(row.event_id) || 0) + 1);
+          }
         });
+      }
 
-        eventsList = (evRows || []).map(r => normalizeDbEventRow(r, entryCounts[r.id] || 0));
+      allEvents = eventsRes.data || [];
+      renderEventsDirectory();
+    }
 
-        const venueSelect = document.getElementById("newEvVenue");
-        if (venueSelect && Array.isArray(courses) && courses.length > 0) {
-          venueSelect.innerHTML = courses
-            .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icao)} &bull; ${escapeHtml(c.name)}</option>`)
-            .join("");
+    async function syncPilotProfile(user) {
+      if (!supabaseClient || !user) return;
+      const { data } = await supabaseClient
+        .from("pilots")
+        .select("*")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+
+      currentPilotProfile = data || null;
+      const label = currentPilotProfile?.race_number
+        ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} ${currentPilotProfile.callsign}`
+        : currentPilotProfile?.callsign || "Pilot Connected";
+      document.getElementById("discordAuthLabel").textContent = label;
+
+      if (currentPilotProfile?.is_race_official) {
+        document.getElementById("airbossNavLink").classList.remove("hidden");
+        document.getElementById("adminNavLink").classList.remove("hidden");
+        const officialOpt = document.getElementById("officialTypeOption");
+        if (officialOpt) {
+          officialOpt.disabled = false;
+          officialOpt.textContent = "Official Series Championship Round";
         }
-
-        renderEventsDirectory();
-      } catch (err) {
-        lastDbLoadError = `Failed to load events: ${err.message}`;
-        renderEventsDirectory();
       }
     }
 
+    async function initAuthSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session?.user || null;
+      if (currentUser) {
+        await syncPilotProfile(currentUser);
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, nextSession) => {
+        currentUser = nextSession?.user || null;
+        if (currentUser) {
+          await syncPilotProfile(currentUser);
+        } else {
+          currentPilotProfile = null;
+          document.getElementById("discordAuthLabel").textContent = "Pilot Login";
+          document.getElementById("airbossNavLink").classList.add("hidden");
+          document.getElementById("adminNavLink").classList.add("hidden");
+        }
+      });
+    }
+
     function openCreateEventModal() {
+      if (!currentUser) {
+        if (!supabaseClient) return;
+        supabaseClient.auth.signInWithOAuth({
+          provider: "discord",
+          options: { redirectTo: window.location.href }
+        });
+        return;
+      }
+
+      document.getElementById("createEventStatus").textContent = "";
       const modal = document.getElementById("createEventModal");
-      document.getElementById("createEvFeedback").classList.add("hidden");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
@@ -487,187 +668,213 @@
       modal.classList.remove("flex");
     }
 
-    function toggleScheduleInput() {
-      const type = document.getElementById("newEvType").value;
-      const wrapper = document.getElementById("scheduleDateWrapper");
-      if (type === "ADHOC") {
-        wrapper.classList.add("hidden");
-      } else {
-        wrapper.classList.remove("hidden");
-      }
-    }
+    async function publishNewEvent(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
 
-    async function publishNewEvent() {
-      const feedback = document.getElementById("createEvFeedback");
-      if (!supabaseClient || !currentAuthUser) {
-        feedback.textContent = "Please sign in with Discord first to publish an event.";
-        feedback.classList.remove("hidden");
-        return;
-      }
+      const statusEl = document.getElementById("createEventStatus");
+      statusEl.textContent = "";
 
-      const title = document.getElementById("newEvTitle").value.trim();
-      const eventType = document.getElementById("newEvType").value;
-      const courseId = document.getElementById("newEvVenue").value || "kmhv_aero_1";
-      const raceClass = document.getElementById("newEvClass").value;
-      const startMode = document.getElementById("newEvStart").value;
-      const schedVal = document.getElementById("newEvDateTime").value;
+      const title = document.getElementById("eventTitleInput").value.trim();
+      const eventType = document.getElementById("eventTypeInput").value;
+      const courseId = document.getElementById("eventCourseInput").value;
+      const raceClass = document.getElementById("eventClassInput").value;
+      const startLocal = document.getElementById("eventStartInput").value;
+      const maxHeatSize = Number(document.getElementById("eventMaxHeatInput").value || 8);
+      const lapsPerHeat = Number(document.getElementById("eventLapsInput").value || 5);
+      const description = document.getElementById("eventNotesInput").value.trim();
 
-      if (!title) {
-        feedback.textContent = "Please enter an event name.";
-        feedback.classList.remove("hidden");
-        return;
-      }
+      const slug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "")
+        .slice(0, 28);
+      const newEventId = `ev_${slug || "race"}_${Date.now().toString(36)}`;
 
-      if (eventType === "OFFICIAL" && !currentPilotProfile?.is_race_official) {
-        feedback.textContent = "Only verified Race Officials can create Official PylonGP Series events.";
-        feedback.classList.remove("hidden");
-        return;
-      }
+      const isAdHoc = eventType === "ADHOC";
+      const startIso = startLocal
+        ? new Date(startLocal).toISOString()
+        : new Date().toISOString();
 
-      const newId = `ev_${Date.now().toString(36)}`;
-      const status = eventType === "ADHOC" ? "LIVE" : "UPCOMING";
-
-      const { error } = await supabaseClient.from("race_events").insert({
-        id: newId,
+      const payload = {
+        id: newEventId,
         title,
         event_type: eventType,
-        status,
+        status: isAdHoc ? "LIVE" : "UPCOMING",
         course_id: courseId,
         race_class: raceClass,
-        start_mode: startMode,
-        current_stage: eventType === "ADHOC" ? "OPEN_LOBBY" : "REGISTRATION_OPEN",
-        scheduled_at: schedVal ? new Date(schedVal).toISOString() : null,
-        created_by: currentAuthUser.id
-      });
-
-      if (error) {
-        feedback.textContent = `Could not publish event: ${error.message}`;
-        feedback.classList.remove("hidden");
-        return;
-      }
-
-      closeCreateEventModal();
-      window.location.href = `event.html?id=${encodeURIComponent(newId)}`;
-    }
-
-    async function syncLoggedInUser(user) {
-      currentAuthUser = user;
-      const { data: pilot } = await supabaseClient
-        .from("pilots")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      currentPilotProfile = pilot || {
-        pilot_callsign: user.user_metadata?.name || user.email?.split("@")[0] || "pilot",
-        is_race_official: false
+        start_time_utc: startIso,
+        max_pilots_per_heat: maxHeatSize,
+        laps_per_heat: lapsPerHeat,
+        description,
+        created_by: currentUser?.id || null,
+        current_stage: "REGISTRATION"
       };
 
-      const btnText = document.getElementById("discordAuthBtnText");
-      const airbossLink = document.getElementById("airbossNavLink");
-      const numTag = currentPilotProfile.race_number
-        ? `#${String(currentPilotProfile.race_number).padStart(2, "0")} `
-        : "";
-      btnText.textContent = `${numTag}${currentPilotProfile.pilot_callsign}`;
-
-      if (currentPilotProfile.is_race_official) {
-        airbossLink.classList.remove("hidden");
-        airbossLink.classList.add("inline-flex");
-      }
-    }
-
-    async function handleDiscordAuthClick() {
-      if (!supabaseClient) return;
-      if (currentAuthUser) {
-        document.getElementById("pilotProfileDiscordInfo").textContent =
-          `Signed in: ${currentPilotProfile?.discord_username || currentAuthUser.email}`;
-        document.getElementById("profileCallsignInput").value = currentPilotProfile?.pilot_callsign || "";
-        document.getElementById("profileRaceNumberInput").value = currentPilotProfile?.race_number || "";
-        document.getElementById("profileSaveFeedback").classList.add("hidden");
-        const modal = document.getElementById("pilotProfileModal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-        return;
-      }
-
-      await supabaseClient.auth.signInWithOAuth({
-        provider: "discord",
-        options: { redirectTo: window.location.href }
-      });
-    }
-
-    function closePilotProfileModal() {
-      const modal = document.getElementById("pilotProfileModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    async function savePilotProfile() {
-      if (!supabaseClient || !currentAuthUser) return;
-      const callsign = document.getElementById("profileCallsignInput").value.trim().toLowerCase();
-      const raceNumRaw = document.getElementById("profileRaceNumberInput").value.trim();
-      const raceNum = raceNumRaw ? parseInt(raceNumRaw, 10) : null;
-      const feedback = document.getElementById("profileSaveFeedback");
-
-      if (!callsign) {
-        feedback.textContent = "Callsign is required.";
-        feedback.classList.remove("hidden");
-        return;
-      }
-
-      const { data, error } = await supabaseClient
-        .from("pilots")
-        .upsert({
-          user_id: currentAuthUser.id,
-          discord_username: currentPilotProfile?.discord_username || callsign,
-          pilot_callsign: callsign,
-          race_number: Number.isFinite(raceNum) ? raceNum : null
-        })
-        .select()
-        .maybeSingle();
+      const { error } = await supabaseClient.from("race_events").insert(payload);
 
       if (error) {
-        feedback.textContent = `Save failed: ${error.message}`;
-        feedback.classList.remove("hidden");
+        statusEl.textContent = `Could not publish event: ${error.message}`;
         return;
       }
 
-      currentPilotProfile = data || currentPilotProfile;
-      await syncLoggedInUser(currentAuthUser);
-      closePilotProfileModal();
+      window.location.href = `event.html?id=${encodeURIComponent(newEventId)}`;
     }
 
-    async function signOutPilot() {
-      if (!supabaseClient) return;
-      await supabaseClient.auth.signOut();
-      currentAuthUser = null;
-      currentPilotProfile = null;
-      document.getElementById("discordAuthBtnText").textContent = "Pilot Login";
-      document.getElementById("airbossNavLink").classList.add("hidden");
-      closePilotProfileModal();
-    }
+    document.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("browseCalendarBtn").addEventListener("click", () => {
+        document.getElementById("events-directory")?.scrollIntoView({ behavior: "smooth" });
+      });
 
-    async function initAuthSession() {
-      try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        await loadEventsFromSupabase();
+      document.getElementById("openCreateEventBtn").addEventListener("click", openCreateEventModal);
+      document.getElementById("closeCreateEventBtn").addEventListener("click", closeCreateEventModal);
+      document.getElementById("cancelCreateEventBtn").addEventListener("click", closeCreateEventModal);
+      document.getElementById("createEventForm").addEventListener("submit", publishNewEvent);
 
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session?.user) {
-          await syncLoggedInUser(session.user);
+      document.getElementById("discordAuthBtn").addEventListener("click", async () => {
+        if (!supabaseClient) return;
+        if (currentUser) {
+          window.location.href = "index.html";
+          return;
         }
-
-        supabaseClient.auth.onAuthStateChange(async (_event, sessionObj) => {
-          if (sessionObj?.user) {
-            await syncLoggedInUser(sessionObj.user);
-          }
+        await supabaseClient.auth.signInWithOAuth({
+          provider: "discord",
+          options: { redirectTo: window.location.href }
         });
-      } catch (err) {
-        console.error("Events init error:", err);
-      }
-    }
+      });
 
-    window.addEventListener("DOMContentLoaded", initAuthSession);
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter || "ALL";
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            b.className = "filter-btn rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white";
+          });
+          btn.className = "filter-btn rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950";
+          renderEventsDirectory();
+        });
+      });
+
+      if (window.location.hash === "#create") {
+        setTimeout(() => openCreateEventModal(), 250);
+      }
+
+      await Promise.all([
+        initAuthSession(),
+        loadCoursesCatalog(),
+        loadEventsFromSupabase()
+      ]);
+    });
   </script>
 </body>
 </html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PylonGP — Events Directory &amp; Race Organizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["'Exo 2'", "Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
+          },
+          colors: {
+            gp: {
+              bg: "#07090d",
+              surface: "#0e131b",
+              card: "#131924",
+              border: "#222c3d",
+              red: "#e11d48",
+              blue: "#0ea5e9",
+              amber: "#f59e0b",
+              emerald: "#10b981"
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07090d;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    .carbon-bg {
+      background-color: #090c11;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    .brand-wordmark {
+      font-family: "Exo 2", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="group flex items-center gap-2.5">
+          <img
+            src="logo-badge.png"
+            alt="PylonGP"
+            class="h-10 w-auto rounded-full object-contain"
+            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
+          />
+          <span
+            id="headerBadgeFallback"
+            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow"
+          >
+            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+          </span>
+        </a>
+        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-slate-400 md:inline">
+          Events &amp; Race Calendar
+        </span>
+      </div>
+
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
+        <a href="index.html" class="transition hover:text-white">Live Map</a>
+        <a href="events.html" class="font-semibold text-white">Events</a>
+        <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
+        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
+        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+          Airboss
+        </a>
+        <a href="admin.html" id="adminNavLink" class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
+          Admin
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          id="discordAuthBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
+        >
+          <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0
