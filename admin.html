@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PylonGP — Admin &amp; Site Settings Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["'Exo 2'", "Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
+          },
+          colors: {
+            gp: {
+              bg: "#07090d",
+              surface: "#0e131b",
+              card: "#131924",
+              border: "#222c3d",
+              red: "#e11d48",
+              blue: "#0ea5e9",
+              amber: "#f59e0b",
+              emerald: "#10b981"
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07090d;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    .carbon-bg {
+      background-color: #090c11;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    .brand-wordmark {
+      font-family: "Exo 2", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="flex items-center gap-2.5">
+          <img
+            src="logo-badge.png"
+            alt="PylonGP"
+            class="h-9 w-auto rounded-full object-contain"
+            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
+          />
+          <span
+            id="headerBadgeFallback"
+            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3 py-1 text-lg text-white"
+          >
+            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+          </span>
+        </a>
+        <span class="rounded bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-rose-300">
+          Admin &amp; Settings
+        </span>
+        <nav class="hidden items-center gap-5 text-xs font-medium text-slate-300 md:flex">
+          <a href="index.html" class="hover:text-white">Live Map</a>
+          <a href="events.html" class="hover:text-white">Events</a>
+          <a href="classes.html" class="hover:text-white">Classes &amp; BoP</a>
+          <a href="airboss.html" class="text-amber-300 hover:text-amber-200">Airboss</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="refreshAdminBtn"
+          type="button"
+          class="rounded-lg border border-gp-border bg-gp-card px-3 py-1.5 font-mono text-xs font-semibold text-slate-200 hover:border-sky-400"
+        >
+          ↻ Refresh DB
+        </button>
+        <button
+          id="adminAuthBtn"
+          type="button"
+          class="rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+        >
+          <span id="adminAuthLabel">Pilot Login</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Permission Gate Banner -->
+  <div id="adminGateBanner" class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+    <div id="adminGateCard" class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 id="adminGateTitle" class="font-display text-base font-extrabold text-amber-200">
+            Checking Race Official Permissions...
+          </h1>
+          <p id="adminGateMessage" class="text-xs text-amber-100/80">
+            Accounts with <code class="font-mono">is_race_official = true</code> can save changes to pilots, BoP, courses, events, and site settings.
+          </p>
+        </div>
+        <button
+          id="enableAdminPreviewBtn"
+          type="button"
+          class="rounded-xl border border-amber-400/50 bg-gp-card px-4 py-2 font-mono text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+        >
+          View Console
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Workspace -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div id="adminNoticeBanner" class="mb-4 hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 font-mono text-xs text-emerald-200"></div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-gp-border pb-4" id="adminTabs">
+      <button data-tab="users" type="button" class="admin-tab rounded-xl bg-sky-500 px-4 py-2 font-mono text-xs font-bold text-slate-950">
+        Users &amp; Officials
+      </button>
+      <button data-tab="aircraft" type="button" class="admin-tab rounded-xl border border-gp-border bg-gp-card px-4 py-2 font-mono text-xs font-semibold text-slate-300 hover:text-white">
+        Aircraft &amp; BoP
+      </button>
+      <button data-tab="courses" type="button" class="admin-tab rounded-xl border border-gp-border bg-gp-card px-4 py-2 font-mono text-xs font-semibold text-slate-300 hover:text-white">
+        Courses &amp; Pylons
+      </button>
+      <button data-tab="events" type="button" class="admin-tab rounded-xl border border-gp-border bg-gp-card px-4 py-2 font-mono text-xs font-semibold text-slate-300 hover:text-white">
+        Events &amp; Lobbies
+      </button>
+      <button data-tab="settings" type="button" class="admin-tab rounded-xl border border-gp-border bg-gp-card px-4 py-2 font-mono text-xs font-semibold text-slate-300 hover:text-white">
+        Site Settings
+      </button>
+    </div>
+
+    <!-- TAB 1: Users & Officials -->
+    <section id="tab-users" class="admin-panel mt-6 rounded-2xl border border-gp-border bg-gp-card p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-white">Pilots, Race Numbers &amp; Officials</h2>
+          <p class="text-xs text-slate-400">Assign Race # (01–99), callsigns, license tiers, and official permissions</p>
+        </div>
+        <input
+          id="pilotSearchInput"
+          type="text"
+          placeholder="Search callsign or race #..."
+          class="rounded-xl border border-gp-border bg-gp-bg px-3.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+        />
+      </div>
+      <div id="pilotsAdminList" class="mt-4 space-y-2.5 text-xs">
+        <div class="rounded-xl border border-gp-border/70 bg-gp-bg/60 p-4 text-center text-slate-400">Loading pilots...</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Aircraft & BoP -->
+    <section id="tab-aircraft" class="admin-panel mt-6 hidden rounded-2xl border border-gp-border bg-gp-card p-6 shadow-xl">
+      <div class="border-b border-gp-border pb-4">
+        <h2 class="font-display text-lg font-bold text-white">Aircraft Homologation &amp; BoP Ballast</h2>
+        <p class="text-xs text-slate-400">Approve/reject submitted aircraft and adjust required BoP ballast weights (lbs)</p>
+      </div>
+
+      <form id="addAircraftForm" class="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-gp-border/80 bg-gp-bg/70 p-4 sm:grid-cols-5">
+        <input id="newAircraftTitle" type="text" required placeholder="Aircraft Title (e.g. Extra 330LT)" class="rounded-lg border border-gp-border bg-gp-card px-3 py-2 text-xs text-white sm:col-span-2" />
+        <select id="newAircraftClass" class="rounded-lg border border-gp-border bg-gp-card px-3 py-2 text-xs text-white">
+          <option value="Aerobatic Class">Aerobatic Class</option>
+          <option value="Experimental Sport">Experimental Sport</option>
+        </select>
+        <input id="newAircraftBallast" type="number" min="0" max="600" value="0" placeholder="Ballast lbs" class="rounded-lg border border-gp-border bg-gp-card px-3 py-2 font-mono text-xs text-white" />
+        <button type="submit" class="rounded-lg bg-sky-500 px-4 py-2 font-mono text-xs font-bold text-slate-950 hover:bg-sky-400">
+          + Add Aircraft
+        </button>
+      </form>
+
+      <div id="aircraftAdminList" class="mt-4 space-y-2.5 text-xs">
+        <div class="rounded-xl border border-gp-border/70 bg-gp-bg/60 p-4 text-center text-slate-400">Loading homologated aircraft...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Courses & Pylons -->
+    <section id="tab-courses" class="admin-panel mt-6 hidden space-y-6 rounded-2xl border border-gp-border bg-gp-card p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-white">Courses, Referee Thresholds &amp; Pylons</h2>
+          <p class="text-xs text-slate-400">Select a circuit to edit course thresholds and manage Pylon 0 (Start/Finish) through Pylon N</p>
+        </div>
+        <select id="adminCourseSelect" class="rounded-xl border border-gp-border bg-gp-bg px-3.5 py-2 font-mono text-xs text-white">
+          <option value="">Loading courses...</option>
+        </select>
+      </div>
+
+      <div id="courseThresholdEditor" class="grid grid-cols-1 gap-4 rounded-xl border border-gp-border/80 bg-gp-bg/70 p-4 sm:grid-cols-3 text-xs">
+        <div>
+          <label class="block font-mono text-[11px] uppercase text-slate-400">Course Name</label>
+          <input id="courseNameInput" type="text" class="mt-1 w-full rounded-lg border border-gp-border bg-gp-card px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] uppercase text-slate-400">ICAO</label>
+          <input id="courseIcaoInput" type="text" class="mt-1 w-full rounded-lg border border-gp-border bg-gp-card px-3 py-2 font-mono text-white" />
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] uppercase text-slate-400">Ceiling (ft)</label>
+          <input id="courseCeilingInput" type="number" class="mt-1 w-full rounded-lg border border-gp-border bg-gp-card px-3
