@@ -1,459 +1,351 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PylonGP | Racing Classes &amp; Aircraft Homologation</title>
-
-  <!-- Google Fonts: Exo 2, Inter & JetBrains Mono -->
+  <title>PylonGP — Racing Classes, BoP &amp; Aircraft Homologation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['"Exo 2"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["'Exo 2'", "Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
           },
           colors: {
             gp: {
-              red: '#E11D48',
-              redHover: '#BE123C',
-              carbon: '#0B0E14',
-              panel: '#121722',
-              border: '#1F2937',
-              accent: '#38BDF8',
+              bg: "#07090d",
+              surface: "#0e131b",
+              card: "#131924",
+              border: "#222c3d",
+              red: "#e11d48",
+              blue: "#0ea5e9",
+              amber: "#f59e0b",
+              emerald: "#10b981"
             }
           }
         }
       }
     };
   </script>
-
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
+    body {
+      background-color: #07090d;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
     .carbon-bg {
-      background-color: #0B0E14;
+      background-color: #090c11;
       background-image:
-        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.12), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 35%),
-        linear-gradient(45deg, #0f131c 25%, transparent 25%),
-        linear-gradient(-45deg, #0f131c 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #0f131c 75%),
-        linear-gradient(-45deg, transparent 75%, #0f131c 75%);
-      background-size: 100% 100%, 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
-      background-position: 0 0, 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    .brand-wordmark {
+      font-family: "Exo 2", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 1;
     }
   </style>
 </head>
-<body class="carbon-bg text-gray-100 antialiased selection:bg-gp-red selection:text-white overflow-x-hidden">
-
-  <!-- =======================================================================
-       1. HEADER & NAVIGATION
-       ======================================================================= -->
-  <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#0B0E14]/95 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-      <a href="index.html" class="flex items-center gap-3 group">
-        <img src="logo-badge.png" alt="PylonGP" class="h-9 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-        <span class="hidden font-display text-2xl font-black italic tracking-tight text-white">
-          P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+<body class="carbon-bg min-h-screen text-slate-100 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-gp-border/90 bg-gp-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="group flex items-center gap-2.5">
+          <img
+            src="logo-badge.png"
+            alt="PylonGP"
+            class="h-10 w-auto rounded-full object-contain"
+            onerror="this.classList.add('hidden'); document.getElementById('headerBadgeFallback').classList.remove('hidden');"
+          />
+          <span
+            id="headerBadgeFallback"
+            class="brand-wordmark hidden rounded-full border-2 border-white/90 bg-gp-card px-3.5 py-1.5 text-xl text-white shadow"
+          >
+            P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+          </span>
+        </a>
+        <span class="hidden border-l border-gp-border pl-4 text-xs font-semibold uppercase tracking-widest text-slate-400 md:inline">
+          Racing Classes &amp; BoP Registry
         </span>
-        <span class="hidden sm:inline-block rounded-md border border-gray-700 bg-gray-900 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-gray-300">
-          Classes &amp; Homologation
-        </span>
-      </a>
+      </div>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-300">
-        <a href="index.html" class="hover:text-white transition-colors">&larr; Live Race Map</a>
-        <a href="index.html#official-series" class="hover:text-white transition-colors">Official Series</a>
-        <a href="events.html" class="hover:text-white transition-colors">Events &amp; Lobbies</a>
-        <a href="#homologation" class="text-white font-bold">Classes &amp; BoP</a>
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 lg:flex">
+        <a href="index.html" class="transition hover:text-white">Live Map</a>
+        <a href="events.html" class="transition hover:text-white">Events</a>
+        <a href="classes.html" class="font-semibold text-white">Classes &amp; BoP</a>
+        <a href="index.html#official-series" class="transition hover:text-white">Official Series</a>
+        <a href="airboss.html" id="airbossNavLink" class="hidden rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+          Airboss
+        </a>
+        <a href="admin.html" id="adminNavLink" class="hidden rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
+          Admin
+        </a>
       </nav>
 
       <div class="flex items-center gap-2.5">
-        <a id="airbossNavLink" href="airboss.html" class="hidden items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-amber-300 hover:bg-amber-500/25 transition-all">
-          &#127903;&#65039; Airboss
-        </a>
-        <button id="openCertModalBtn" class="rounded-lg bg-amber-500 px-3.5 py-2 text-xs sm:text-sm font-bold text-gray-950 shadow-lg shadow-amber-950/40 hover:bg-amber-400 transition-all">
+        <button
+          id="openCertModalBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-gp-red px-3.5 py-2 text-xs font-bold text-white shadow transition hover:bg-rose-500"
+        >
           + Submit Aircraft
+        </button>
+        <button
+          id="discordAuthBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
+        >
+          <span id="discordAuthLabel">Pilot Login</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- =======================================================================
-       2. RACING CLASSES OVERVIEW
-       ======================================================================= -->
-  <section class="py-12 sm:py-16 border-b border-gray-800/80">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl mb-8">
-        <span class="text-xs font-bold uppercase tracking-widest text-gp-red">Competition Divisions</span>
-        <h1 class="mt-1 font-display text-3xl sm:text-5xl font-black italic tracking-tight text-white">
-          <span class="normal-case">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span> RACING CLASSES
-        </h1>
-        <p class="mt-2.5 text-sm sm:text-base text-gray-300 leading-relaxed">
-          Two distinct racing divisions engineered for close wing-to-wing multiplayer heats in MSFS 2024—both governed by <strong class="text-white">WEC-style Balance of Performance (BoP)</strong> ballast weights added to the aircraft rather than total fuel-inclusive weight.
+  <!-- Hero -->
+  <section class="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-6">
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky-300">
+        All-Class Balance of Performance (BoP) &amp; Homologation
+      </div>
+      <h1 class="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">
+        P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span> Classes &amp; Certified Aircraft
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+        Every PylonGP class uses Balance of Performance (BoP) ballast rules so distinct airframes and community mods race competitively around the pylons without runaway speed advantages.
+      </p>
+    </div>
+  </section>
+
+  <!-- Racing Classes Overview -->
+  <section class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div class="rounded-2xl border border-gp-red/40 bg-gp-card p-6 shadow-xl">
+        <div class="flex items-center justify-between">
+          <span class="rounded bg-gp-red/20 px-2.5 py-1 font-mono text-xs font-bold uppercase text-rose-300">
+            Class 01
+          </span>
+          <span class="font-mono text-xs text-slate-400">Agile Low-Level Circuit</span>
+        </div>
+        <h2 class="mt-3 font-display text-2xl font-extrabold text-white">Aerobatic Class</h2>
+        <p class="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          High-roll-rate aerobatic monoplanes and biplanes tuned for tight pylon turns and rapid lap transitions. Because power-to-weight and wing loading vary across airframes, BoP ballast weights keep grids close.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <!-- Class 01: Aerobatic Class -->
-        <div class="rounded-2xl border border-gray-800 bg-[#121722] p-6 sm:p-7 hover:border-rose-500/40 transition-all">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <span class="rounded-lg bg-rose-500/15 border border-rose-500/30 px-3 py-1 font-mono text-xs font-bold text-rose-300">
-              CLASS 01 &bull; TECHNICAL SPRINT &bull; BoP ENFORCED
-            </span>
-            <span class="font-mono text-xs text-gray-400">CEILING: 3,500 FT MSL</span>
-          </div>
-          <h2 class="font-display text-2xl font-black italic uppercase text-white">Aerobatic Class</h2>
-          <p class="mt-2 text-sm text-gray-300 leading-relaxed">
-            Tight, technical circuits featuring standing runway grid starts, high-G pylon turns, and strict altitude ceilings. Because aerobatic airframes vary in power-to-weight, every eligible model runs a homologated BoP added-ballast spec.
-          </p>
-          <ul class="mt-4 space-y-2 text-xs text-gray-400 font-mono">
-            <li class="flex items-center gap-2"><span class="text-gp-red">&#9632;</span> Eligible Airframes: Extra 330LT, Cap 10C, Zivko Edge 540</li>
-            <li class="flex items-center gap-2"><span class="text-gp-red">&#9632;</span> Start Procedure: Standing Runway Grid (Slots 1&ndash;8)</li>
-            <li class="flex items-center gap-2"><span class="text-gp-red">&#9632;</span> Scrutineering: Pre/Post Added Ballast Check + Pylon/Ceiling Gates</li>
-          </ul>
+      <div class="rounded-2xl border border-sky-400/40 bg-gp-card p-6 shadow-xl">
+        <div class="flex items-center justify-between">
+          <span class="rounded bg-sky-500/20 px-2.5 py-1 font-mono text-xs font-bold uppercase text-sky-300">
+            Class 02
+          </span>
+          <span class="font-mono text-xs text-slate-400">High-Speed Corridor</span>
         </div>
-
-        <!-- Class 02: Experimental Sport Class -->
-        <div class="rounded-2xl border border-gray-800 bg-[#121722] p-6 sm:p-7 hover:border-sky-500/40 transition-all">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <span class="rounded-lg bg-sky-500/15 border border-sky-500/30 px-3 py-1 font-mono text-xs font-bold text-sky-300">
-              CLASS 02 &bull; HIGH-SPEED OVAL &bull; BoP ENFORCED
-            </span>
-            <span class="font-mono text-xs text-gray-400">ROLLING LOITER START</span>
-          </div>
-          <h2 class="font-display text-2xl font-black italic uppercase text-white">Experimental Sport Class</h2>
-          <p class="mt-2 text-sm text-gray-300 leading-relaxed">
-            High-speed desert circuits with departure loiter check-ins and Balance of Performance added ballast so diverse composite and homebuilt racers compete neck-and-neck.
-          </p>
-          <ul class="mt-4 space-y-2 text-xs text-gray-400 font-mono">
-            <li class="flex items-center gap-2"><span class="text-sky-400">&#9632;</span> Eligible Airframes: Lancair Legacy RG &amp; Homologated Sport Mods</li>
-            <li class="flex items-center gap-2"><span class="text-sky-400">&#9632;</span> Start Procedure: Rolling Departure Loiter Zone</li>
-            <li class="flex items-center gap-2"><span class="text-sky-400">&#9632;</span> Scrutineering: Pre/Post Added Ballast Check &amp; Weight Lock</li>
-          </ul>
-        </div>
+        <h2 class="mt-3 font-display text-2xl font-extrabold text-white">Experimental Sport</h2>
+        <p class="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          Fast sport and custom experimental airframes built for brisk straightaways and disciplined turn lines under class BoP ballast targets and strict altitude ceiling enforcement.
+        </p>
       </div>
     </div>
   </section>
 
-  <!-- =======================================================================
-       3. AIRCRAFT HOMOLOGATION & BoP REGISTRY
-       ======================================================================= -->
-  <section id="homologation" class="py-12 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-6">
-        <div class="max-w-2xl">
-          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">All-Class Balance of Performance</span>
-          <h2 class="mt-1 font-display text-2xl sm:text-3xl font-black italic uppercase text-white">
-            Approved Aircraft &amp; Homologation Registry
+  <!-- Aircraft Homologation & BoP Registry -->
+  <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div class="rounded-3xl border border-gp-border bg-gp-card p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gp-border pb-4">
+        <div>
+          <h2 class="font-display text-xl font-bold text-white">
+            Aircraft Homologation &amp; BoP Ballast Table
           </h2>
-          <p class="mt-2 text-sm text-gray-400">
-            Before each season, every aircraft is put through standardized telemetry trials to set required added ballast weights—and creators or pilots can submit new airplanes or mods for official certification.
+          <p class="text-xs text-slate-400">
+            Live registry pulled from <code class="font-mono text-sky-300">public.homologated_aircraft</code>
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex flex-wrap gap-1.5" id="classFilterGroup">
-            <button data-class-filter="ALL" class="class-filter-btn rounded-xl bg-white px-3 py-2 text-xs font-extrabold uppercase text-gray-950">
-              All Classes
-            </button>
-            <button data-class-filter="Aerobatic" class="class-filter-btn rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-              Aerobatic
-            </button>
-            <button data-class-filter="Experimental Sport" class="class-filter-btn rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500">
-              Experimental Sport
-            </button>
-          </div>
-          <button id="openCertModalSecondaryBtn" class="rounded-xl bg-amber-500 px-4 py-2 text-xs sm:text-sm font-bold text-gray-950 shadow-lg shadow-amber-950/40 hover:bg-amber-400 transition-all">
-            + Submit Aircraft for Certification
+        <div class="flex flex-wrap items-center gap-2" id="classFilterGroup">
+          <button data-class="ALL" type="button" class="class-filter-btn rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950">
+            All Classes
+          </button>
+          <button data-class="Aerobatic Class" type="button" class="class-filter-btn rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+            Aerobatic Class
+          </button>
+          <button data-class="Experimental Sport" type="button" class="class-filter-btn rounded-lg border border-gp-border bg-gp-bg px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+            Experimental Sport
           </button>
         </div>
       </div>
 
-      <div id="dbSyncBanner" class="mb-4 rounded-xl border border-gray-800 bg-[#121722]/90 px-4 py-2.5 font-mono text-xs text-gray-400 flex items-center justify-between">
-        <span id="dbSyncStatusText">Connecting to Supabase homologated_aircraft registry...</span>
-        <span id="registryCountBadge" class="text-gray-300 font-bold">0 Airframes</span>
-      </div>
-
-      <div class="overflow-hidden rounded-2xl border border-gray-800 bg-[#121722] shadow-xl">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-gray-800 bg-gray-950/70 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                <th class="py-3.5 px-4">Aircraft / Mod</th>
-                <th class="py-3.5 px-4">Class</th>
-                <th class="py-3.5 px-4">Base Empty Wt</th>
-                <th class="py-3.5 px-4">Required Added Ballast</th>
-                <th class="py-3.5 px-4 text-right">Certification Status</th>
-              </tr>
-            </thead>
-            <tbody id="bopTableBody" class="divide-y divide-gray-800/80 text-sm">
-              <!-- Populated dynamically by JavaScript -->
-            </tbody>
-          </table>
-        </div>
+      <div class="mt-5 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-b border-gp-border font-mono uppercase text-slate-400">
+              <th class="py-3 pr-4">Aircraft / Mod Title</th>
+              <th class="py-3 px-4">Class</th>
+              <th class="py-3 px-4">BoP Ballast</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 pl-4">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="bopRegistryBody" class="divide-y divide-gp-border/60">
+            <tr>
+              <td colspan="5" class="py-6 text-center text-slate-400">
+                Loading homologated aircraft from Supabase...
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <!-- =======================================================================
-       4. FOOTER
-       ======================================================================= -->
-  <footer class="border-t border-gray-800/80 bg-[#080A0F] py-8">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-gray-500">
-      <div class="flex items-center gap-2.5">
-        <img src="logo-wordmark.png" alt="PylonGP" class="h-5 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-        <span class="hidden font-display text-base font-black italic text-white">P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span></span>
-        <span>&bull; Racing Classes &amp; Aircraft Homologation</span>
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-gp-border bg-gp-surface/80 py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6">
+      <div class="flex items-center gap-3">
+        <img
+          src="logo-wordmark.png"
+          alt="PylonGP"
+          class="h-6 w-auto object-contain"
+          onerror="this.classList.add('hidden'); document.getElementById('footerWordmarkFallback').classList.remove('hidden');"
+        />
+        <span id="footerWordmarkFallback" class="brand-wordmark hidden text-lg text-white">
+          P<span class="text-[0.82em]">ylon</span><span class="text-gp-red">GP</span>
+        </span>
+        <span class="text-xs text-slate-400">MSFS 2024 PylonGP Racing Suite</span>
       </div>
-      <div class="flex items-center gap-4">
-        <a href="index.html" class="hover:text-gray-300">Live Race Map</a>
-        <a href="events.html" class="hover:text-gray-300">Events &amp; Lobbies</a>
-        <a href="airboss.html" class="hover:text-gray-300">Airboss Console</a>
+      <div class="flex items-center gap-5 text-xs font-medium text-slate-400">
+        <a href="index.html" class="transition hover:text-white">Live Map</a>
+        <a href="events.html" class="transition hover:text-white">Events</a>
+        <a href="classes.html" class="transition hover:text-white">Classes &amp; BoP</a>
       </div>
     </div>
   </footer>
 
-  <!-- =======================================================================
-       5. AIRCRAFT CERTIFICATION SUBMISSION MODAL
-       ======================================================================= -->
-  <div id="certModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
-    <div class="w-full max-w-lg my-auto rounded-2xl border border-gray-700 bg-[#121722] p-6 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
-        <h3 class="font-display text-lg font-extrabold uppercase text-white">Submit Aircraft for BoP Certification</h3>
-        <button id="closeCertModalBtn" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-1">&#10005;</button>
+  <!-- Submit Aircraft Modal -->
+  <div id="certModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-gp-border bg-gp-card p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gp-border pb-3">
+        <h3 class="font-display text-lg font-bold text-white">
+          Submit Aircraft for BoP Certification
+        </h3>
+        <button id="closeCertModalBtn" type="button" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <p class="text-xs text-gray-400 mb-4 leading-relaxed">
-        Propose a stock MSFS 2024 aircraft or community add-on for season homologation. Approved airframes undergo standardized test laps at KMHV to establish baseline added ballast weights.
-      </p>
-      <div class="space-y-3">
+
+      <form id="certSubmitForm" class="mt-4 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Aircraft Name &amp; Developer / Mod Link</label>
-          <input id="certAircraftInput" type="text" placeholder="e.g. MXS-R Aerobatic (Flightsim.to)" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-amber-400 focus:outline-none" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Aircraft / Sim Title
+          </label>
+          <input
+            id="certAircraftTitle"
+            type="text"
+            required
+            placeholder="e.g. Extra 330LT"
+            class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+          />
         </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Target Class</label>
-            <select id="certClassSelect" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-amber-400 focus:outline-none">
-              <option value="Aerobatic">Aerobatic Class</option>
-              <option value="Experimental Sport">Experimental Sport Class</option>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Target Class
+            </label>
+            <select
+              id="certClassSelect"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+            >
+              <option value="Aerobatic Class">Aerobatic Class</option>
+              <option value="Experimental Sport">Experimental Sport</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Base Empty Weight (lbs)</label>
-            <input id="certWeightInput" type="number" placeholder="1320" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200 focus:border-amber-400 focus:outline-none" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Proposed Ballast (lbs)
+            </label>
+            <input
+              id="certBallastInput"
+              type="number"
+              min="0"
+              max="500"
+              value="0"
+              class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 font-mono text-sm text-white focus:border-sky-400 focus:outline-none"
+            />
           </div>
         </div>
+
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Submitted By (Pilot Callsign)</label>
-          <input id="certPilotInput" type="text" placeholder="Your callsign" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 focus:border-amber-400 focus:outline-none" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Notes / Mod Source
+          </label>
+          <textarea
+            id="certNotesInput"
+            rows="2"
+            placeholder="Stock MSFS 2024 or community livery/mod notes..."
+            class="mt-1 w-full rounded-lg border border-gp-border bg-gp-bg px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+          ></textarea>
         </div>
-        <div id="certFeedback" class="text-xs text-amber-400 hidden"></div>
-      </div>
-      <div class="mt-5 flex justify-end gap-2">
-        <button id="cancelCertModalBtn" class="rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white">
-          Cancel
-        </button>
-        <button id="submitCertBtn" class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-gray-950 hover:bg-amber-400">
-          Add to Homologation Queue
-        </button>
-      </div>
+
+        <div id="certSubmitStatus" class="text-xs text-slate-400"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            id="cancelCertModalBtn"
+            type="button"
+            class="rounded-lg border border-gp-border bg-gp-bg px-4 py-2 text-xs font-semibold text-slate-300"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="rounded-lg bg-gp-red px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+          >
+            Submit for Review
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- =======================================================================
-       6. JAVASCRIPT ENGINE (HOMOLOGATION REGISTRY, FILTERING & SUPABASE SYNC)
-       ======================================================================= -->
   <script>
     const SUPABASE_URL = "https://rkvxjhgcorwlhoaijhyi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JGWxYOcUVT933MqoQNlxcw_7T_oht_a";
 
-    let supabaseClient = null;
-    let homologatedAircraft = [];
-    let activeClassFilter = "ALL";
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
 
-    function escapeHtml(str) {
-      return String(str ?? "")
+    let allAircraft = [];
+    let selectedClassFilter = "ALL";
+    let currentUser = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function renderBopTable() {
-      const tbody = document.getElementById("bopTableBody");
-      const countBadge = document.getElementById("registryCountBadge");
-      if (!tbody) return;
-
-      const filtered = homologatedAircraft.filter(item => {
-        if (activeClassFilter === "ALL") return true;
-        return item.race_class === activeClassFilter;
-      });
-
-      if (countBadge) {
-        countBadge.textContent = `${filtered.length} Airframe${filtered.length === 1 ? "" : "s"}`;
-      }
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-8 px-4 text-center text-xs text-gray-400">
-              No homologated aircraft found in database for this filter.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(ac => {
-        const status = ac.status || "SUBMITTED";
-        const statusBadge = status === "CERTIFIED"
-          ? `<span class="rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-300">&#10003; CERTIFIED</span>`
-          : status === "TRIAL"
-            ? `<span class="rounded-md bg-sky-500/15 border border-sky-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-300">BoP TRIAL</span>`
-            : `<span class="rounded-md bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300">${escapeHtml(status)}</span>`;
-
-        const classPill = ac.race_class === "Aerobatic"
-          ? `<span class="text-rose-300 font-semibold">Aerobatic</span>`
-          : `<span class="text-sky-300 font-semibold">Experimental Sport</span>`;
-
-        return `
-          <tr class="hover:bg-gray-900/50 transition-colors">
-            <td class="py-3.5 px-4 font-bold text-white">
-              ${escapeHtml(ac.aircraft_name)}
-              ${ac.submitted_by ? `<div class="text-[11px] font-normal text-gray-500">Submitted by ${escapeHtml(ac.submitted_by)}</div>` : ""}
-            </td>
-            <td class="py-3.5 px-4 text-xs">${classPill}</td>
-            <td class="py-3.5 px-4 font-mono text-xs text-gray-300">${Number(ac.base_empty_weight_lbs || 0).toLocaleString()} lbs</td>
-            <td class="py-3.5 px-4 font-mono text-xs font-bold text-amber-300">+${Number(ac.bop_ballast_lbs || 0)} lbs</td>
-            <td class="py-3.5 px-4 text-right">${statusBadge}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function openCertModal() {
-      const modal = document.getElementById("certModal");
-      document.getElementById("certFeedback").classList.add("hidden");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeCertModal() {
-      const modal = document.getElementById("certModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    async function submitAircraftCertification() {
-      const feedback = document.getElementById("certFeedback");
-      const name = document.getElementById("certAircraftInput").value.trim();
-      const raceClass = document.getElementById("certClassSelect").value;
-      const weight = parseInt(document.getElementById("certWeightInput").value, 10);
-      const submittedBy = document.getElementById("certPilotInput").value.trim() || "Community Pilot";
-
-      if (!name || !Number.isFinite(weight) || weight <= 0) {
-        feedback.textContent = "Please enter an aircraft name and valid empty weight.";
-        feedback.classList.remove("hidden");
-        return;
-      }
-
-      if (!supabaseClient) return;
-
-      const { error } = await supabaseClient.from("homologated_aircraft").insert({
-        aircraft_name: name,
-        race_class: raceClass,
-        base_empty_weight_lbs: weight,
-        bop_ballast_lbs: 0,
-        status: "SUBMITTED",
-        submitted_by: submittedBy
-      });
-
-      if (error) {
-        feedback.textContent = `Submission requires Discord sign-in or failed: ${error.message}`;
-        feedback.classList.remove("hidden");
-        return;
-      }
-
-      closeCertModal();
-      await syncWithSupabaseIfConfigured();
-    }
-
-    async function syncWithSupabaseIfConfigured() {
-      const statusEl = document.getElementById("dbSyncStatusText");
-
-      try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const [{ data: rows, error }, { data: { session } }] = await Promise.all([
-          supabaseClient.from("homologated_aircraft").select("*").order("id", { ascending: true }),
-          supabaseClient.auth.getSession()
-        ]);
-
-        if (error) {
-          statusEl.textContent = `Supabase query error: ${error.message}`;
-        } else {
-          homologatedAircraft = Array.isArray(rows) ? rows : [];
-          statusEl.textContent = `Synced with Supabase homologated_aircraft (${homologatedAircraft.length} airframes)`;
-          renderBopTable();
-        }
-
-        if (session?.user) {
-          const { data: pilot } = await supabaseClient
-            .from("pilots")
-            .select("pilot_callsign, is_race_official")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-
-          if (pilot?.pilot_callsign) {
-            document.getElementById("certPilotInput").value = pilot.pilot_callsign;
-          }
-          if (pilot?.is_race_official) {
-            const airbossLink = document.getElementById("airbossNavLink");
-            airbossLink.classList.remove("hidden");
-            airbossLink.classList.add("inline-flex");
-          }
-        }
-      } catch (err) {
-        statusEl.textContent = `Registry connection error: ${err.message}`;
-      }
-    }
-
-    function bindClassesEvents() {
-      document.getElementById("openCertModalBtn")?.addEventListener("click", openCertModal);
-      document.getElementById("openCertModalSecondaryBtn")?.addEventListener("click", openCertModal);
-      document.getElementById("closeCertModalBtn")?.addEventListener("click", closeCertModal);
-      document.getElementById("cancelCertModalBtn")?.addEventListener("click", closeCertModal);
-      document.getElementById("submitCertBtn")?.addEventListener("click", submitAircraftCertification);
-
-      document.querySelectorAll(".class-filter-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeClassFilter = btn.getAttribute("data-class-filter") || "ALL";
-          document.querySelectorAll(".class-filter-btn").forEach(b => {
-            const active = b === btn;
-            b.className = active
-              ? "class-filter-btn rounded-xl bg-white px-3 py-2 text-xs font-extrabold uppercase text-gray-950"
-              : "class-filter-btn rounded-xl border border-gray-700 bg-[#121722] px-3 py-2 text-xs font-bold uppercase text-gray-300 hover:border-gray-500";
-          });
-          renderBopTable();
-        });
-      });
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      bindClassesEvents();
-      syncWithSupabaseIfConfigured();
-    });
-  </script>
-</body>
-</html>
+    function statusBadgeHtml(status) {
+      const s = String(status || "SUBMITTED").toUpperCase();
+      if (s === "CERTIFIED") {
+        return `<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald
