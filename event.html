@@ -314,12 +314,12 @@
         </div>
       </section>
 
-      <!-- Circuit Satellite Map -->
+      <!-- Circuit Satellite Map (Always renders course pylons even with 0 active pilots) -->
       <section class="rounded-2xl border border-gp-border bg-gp-card/90 p-6 lg:col-span-6">
         <div class="flex items-center justify-between border-b border-gp-border pb-3">
           <div>
             <h2 id="courseMapHeading" class="font-display text-lg font-bold text-white">Circuit Layout</h2>
-            <p id="courseMapSubheading" class="text-xs text-slate-400">Pylon 0 Start/Finish &amp; Turn Pylons</p>
+            <p id="courseMapSubheading" class="text-xs text-slate-400">Pylon 0 Start/Finish &amp; Turn Pylons (Course Geometry)</p>
           </div>
           <span id="pylonCountBadge" class="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs text-sky-300">
             0 Pylons
@@ -596,7 +596,6 @@
       document.getElementById("metaEntryCountValue").textContent = `${currentEntries.length} Pilot${currentEntries.length === 1 ? "" : "s"}`;
       document.getElementById("rosterBadge").textContent = `${currentEntries.length} / ${maxPilots} Grid`;
 
-      // Sync Owner/Admin Console inputs
       document.getElementById("ownerStatusSelect").value = status;
       document.getElementById("ownerStageSelect").value = String(currentEvent.current_stage || "REGISTRATION").toUpperCase();
 
@@ -645,6 +644,7 @@
       }).join("");
     }
 
+    // Always draws course pylons & closed circuit loop regardless of active/checked-in pilot count
     function initCourseMap(pylons) {
       if (!window.L) return;
       if (!leafletMap) {
@@ -657,18 +657,26 @@
       }
 
       courseLayerGroup.clearLayers();
-      if (!Array.isArray(pylons) || pylons.length === 0) return;
+      if (!Array.isArray(pylons) || pylons.length === 0) {
+        setTimeout(() => leafletMap.invalidateSize(), 100);
+        return;
+      }
 
-      const sorted = [...pylons].sort((a, b) => Number(a.sequence_order ?? a.pylon_number ?? 0) - Number(b.sequence_order ?? b.pylon_number ?? 0));
+      const sorted = [...pylons].sort(
+        (a, b) => Number(a.sequence_order ?? a.pylon_number ?? 0) - Number(b.sequence_order ?? b.pylon_number ?? 0)
+      );
       const latLngs = [];
 
       sorted.forEach((p, idx) => {
-        const lat = Number(p.latitude);
-        const lng = Number(p.longitude);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+        const lat = Number(p.lat ?? p.latitude);
+        const lng = Number(p.lon ?? p.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
         latLngs.push([lat, lng]);
 
-        const isStart = idx === 0;
+        const seq = Number(p.sequence_order ?? p.pylon_number ?? idx);
+        const isStart = seq === 0 || idx === 0;
+        const label = p.name || p.label || (isStart ? "Pylon 0 (Start/Finish)" : `Pylon ${seq}`);
+
         L.circleMarker([lat, lng], {
           radius: isStart ? 8 : 6,
           color: "#ffffff",
@@ -676,7 +684,7 @@
           fillColor: isStart ? "#10b981" : "#e11d48",
           fillOpacity: 0.95
         })
-          .bindTooltip(isStart ? "Pylon 0 (Start/Finish)" : `Pylon ${idx}`, { direction: "top" })
+          .bindTooltip(label, { direction: "top" })
           .addTo(courseLayerGroup);
       });
 
@@ -688,6 +696,8 @@
         }).addTo(courseLayerGroup);
         leafletMap.fitBounds(L.latLngBounds(latLngs), { padding: [30, 30] });
       }
+
+      setTimeout(() => leafletMap.invalidateSize(), 100);
     }
 
     async function loadEventData() {
@@ -709,14 +719,11 @@
       }
 
       currentEvent = ev;
+      const targetCourseId = ev.course_id || "kmhv_aero_1";
 
       const [courseRes, pylonsRes, entriesRes, coursesListRes] = await Promise.all([
-        ev.course_id
-          ? supabaseClient.from("courses").select("*").eq("id", ev.course_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-        ev.course_id
-          ? supabaseClient.from("course_pylons").select("*").eq("course_id", ev.course_id)
-          : Promise.resolve({ data: [] }),
+        supabaseClient.from("courses").select("*").eq("id", targetCourseId).maybeSingle(),
+        supabaseClient.from("course_pylons").select("*").eq("course_id", targetCourseId),
         supabaseClient.from("heat_entries").select("*").eq("event_id", eventId),
         supabaseClient.from("courses").select("*").order("name", { ascending: true })
       ]);
@@ -868,7 +875,6 @@
 
       document.getElementById("checkInPilotBtn").addEventListener("click", handleCheckIn);
 
-      // Start Event (Go Live) button for Event Owners & Admins
       document.getElementById("quickStartEventBtn").addEventListener("click", async () => {
         const nextStage = currentEvent?.current_stage === "REGISTRATION" ? "BALLAST_CHECK" : currentEvent?.current_stage;
         await updateEventFields(
@@ -877,14 +883,12 @@
         );
       });
 
-      // Save Status & Stage button
       document.getElementById("saveOwnerChangesBtn").addEventListener("click", async () => {
         const status = document.getElementById("ownerStatusSelect").value;
         const current_stage = document.getElementById("ownerStageSelect").value;
         await updateEventFields({ status, current_stage }, "Event status and stage updated.");
       });
 
-      // Edit Event Details modal
       const editModal = document.getElementById("editEventModal");
       document.getElementById("openEditEventModalBtn").addEventListener("click", () => {
         if (!currentEvent) return;
