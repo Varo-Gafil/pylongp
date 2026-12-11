@@ -836,4 +836,423 @@
     }
 
     function callWhiteFlagAndStageNext() {
-      const group
+      const groupName = getGroupLabel(raceState.activeGroupCode);
+      const nextCode = getNextGroupCode(raceState.activeGroupCode);
+      raceState.stagedNextGroupCode = nextCode;
+      const nextText = nextCode ? `${getGroupLabel(nextCode)}, begin moving to the pre-start holding area.` : "Final group on course.";
+      const msg = formatTemplate("WHITE_FLAG", "White flag is out for {heat_name}, one lap to go! {next_instruction}", {
+        heat_name: groupName,
+        next_instruction: nextText
+      });
+      speakRadio(msg, "WHITE FLAG");
+      renderAllAutomationUI();
+    }
+
+    function callCheckeredAndPattern() {
+      const groupName = getGroupLabel(raceState.activeGroupCode);
+      const nextCode = raceState.stagedNextGroupCode || getNextGroupCode(raceState.activeGroupCode);
+      raceState.stagedNextGroupCode = nextCode;
+      const msg = formatTemplate("CHECKERED_FLAG", "Checkered flag for {heat_name}! Climb to pattern altitude and enter the landing pattern to clear the active runway.", {
+        heat_name: groupName
+      });
+      speakRadio(msg, "CHECKERED");
+      startLandingGateTimer(60);
+      renderAllAutomationUI();
+    }
+
+    function startLandingGateTimer(seconds = 60) {
+      clearInterval(landingTimerId);
+      raceState.landingGateRemainingSec = seconds;
+      landingTimerId = setInterval(() => {
+        if (raceState.isAutoPaused) return;
+        raceState.landingGateRemainingSec -= 1;
+        updateLandingGateBadge();
+        if (raceState.landingGateRemainingSec <= 0) {
+          clearInterval(landingTimerId);
+          landingTimerId = null;
+          releaseStagedGroupToSlots(true);
+        }
+      }, 1000);
+      updateLandingGateBadge();
+    }
+
+    function releaseStagedGroupToSlots(fromTimer = false) {
+      clearInterval(landingTimerId);
+      landingTimerId = null;
+      raceState.landingGateRemainingSec = 0;
+
+      const nextCode = raceState.stagedNextGroupCode || getNextGroupCode(raceState.activeGroupCode);
+      if (!nextCode) {
+        raceState.stageIndex = AUTOMATION_STAGES.length - 1;
+        speakRadio("All aircraft clear of course. Official podium and post-race ballast verification complete.", "PODIUM");
+        persistEventAutomationState("COMPLETED");
+        renderAllAutomationUI();
+        return;
+      }
+
+      raceState.activeGroupCode = nextCode;
+      raceState.stagedNextGroupCode = null;
+      if (nextCode === "BRONZE") raceState.stageIndex = 3;
+      else if (nextCode === "SILVER") raceState.stageIndex = 4;
+      else if (nextCode === "GOLD") raceState.stageIndex = 5;
+
+      const reason = fromTimer ? "Landing window expired." : "Previous heat aircraft confirmed landed and clear.";
+      speakRadio(`${reason} ${getGroupLabel(nextCode)}, called to your starting slots now.`, "LANDING GATE");
+      renderAllAutomationUI();
+    }
+
+    function togglePauseAutomation() {
+      raceState.isAutoPaused = !raceState.isAutoPaused;
+      if (raceState.isAutoPaused) {
+        speakRadio("Human backup override: Automation paused. Hold current positions and await Airboss instructions.", "HUMAN OVERRIDE");
+      } else {
+        speakRadio("Human backup override: Autonomous engine resumed.", "AUTO RESUMED");
+      }
+      persistEventAutomationState();
+      renderAllAutomationUI();
+    }
+
+    function forceNextStage() {
+      raceState.stageIndex = Math.min(AUTOMATION_STAGES.length - 1, raceState.stageIndex + 1);
+      const stage = AUTOMATION_STAGES[raceState.stageIndex];
+      if (stage.code === "HEATS") raceState.activeGroupCode = "HEAT_1";
+      if (stage.code === "BRONZE") raceState.activeGroupCode = "BRONZE";
+      if (stage.code === "SILVER") raceState.activeGroupCode = "SILVER";
+      if (stage.code === "GOLD") raceState.activeGroupCode = "GOLD";
+      speakRadio(`Human backup override: Stage pushed to ${stage.label}.`, "HUMAN PUSH");
+      persistEventAutomationState(stage.code === "COMPLETED" ? "COMPLETED" : "LIVE");
+      renderAllAutomationUI();
+    }
+
+    function toggleFullFlowSimulation() {
+      const btn = document.getElementById("btnRunSimFlow");
+      if (simIntervalId) {
+        clearInterval(simIntervalId);
+        simIntervalId = null;
+        if (btn) btn.textContent = "▶ Run Simulated Event Flow";
+        showToast("Simulated Event Flow stopped.", "sky");
+        return;
+      }
+
+      resetAutomationSession(true);
+      if (btn) btn.textContent = "⏹ Stop Simulation";
+      showToast("Simulated Event Flow running (respects Pause Automation)...", "emerald");
+
+      const steps = [
+        () => {
+          raceState.stageIndex = 0;
+          speakRadio("Stage 1: Pre-session added-ballast scrutineering passed for all registered aircraft.", "SIM FLOW");
+        },
+        () => {
+          raceState.stageIndex = 1;
+          speakRadio("Stage 2: 10-minute qualifying session underway.", "SIM FLOW");
+        },
+        () => {
+          raceState.stageIndex = 2;
+          autoSeedHeatsFromEntries();
+        },
+        () => {
+          callActiveGroupToSlots();
+          (raceState.groups[raceState.activeGroupCode] || []).forEach((p) => { p.checkedIn = true; });
+        },
+        () => callGreenFlag(),
+        () => callWhiteFlagAndStageNext(),
+        () => callCheckeredAndPattern(),
+        () => releaseStagedGroupToSlots(false),
+        () => {
+          (raceState.groups[raceState.activeGroupCode] || []).forEach((p) => { p.checkedIn = true; });
+          callGreenFlag();
+        },
+        () => advanceSevenPlusOneLadder(),
+        () => {
+          raceState.stageIndex = 6;
+          speakRadio("Gold Championship Final complete! Official standings locked.", "SIM FLOW");
+          clearInterval(simIntervalId);
+          simIntervalId = null;
+          if (btn) btn.textContent = "▶ Run Simulated Event Flow";
+        }
+      ];
+
+      let stepIdx = 0;
+      steps[stepIdx++]();
+      simIntervalId = setInterval(() => {
+        if (raceState.isAutoPaused) return;
+        if (stepIdx >= steps.length) {
+          clearInterval(simIntervalId);
+          simIntervalId = null;
+          if (btn) btn.textContent = "▶ Run Simulated Event Flow";
+          return;
+        }
+        steps[stepIdx++]();
+        renderAllAutomationUI();
+      }, 2800);
+    }
+
+    function resetAutomationSession(silent = false) {
+      clearInterval(simIntervalId);
+      simIntervalId = null;
+      clearInterval(landingTimerId);
+      landingTimerId = null;
+      const simBtn = document.getElementById("btnRunSimFlow");
+      if (simBtn) simBtn.textContent = "▶ Run Simulated Event Flow";
+
+      raceState.stageIndex = 0;
+      raceState.isAutoPaused = false;
+      raceState.activeGroupCode = "HEAT_1";
+      raceState.stagedNextGroupCode = null;
+      raceState.landingGateRemainingSec = 0;
+      lastAutoAnnouncementKey = "";
+      Object.keys(raceState.groups).forEach((k) => {
+        raceState.groups[k].forEach((p) => { p.checkedIn = false; });
+      });
+      if (!silent) {
+        speakRadio("Race Control session reset to Stage 1 (Ballast Check).", "RESET");
+      }
+      renderAllAutomationUI();
+    }
+
+    // =========================================================================
+    // 6. UI RENDERERS
+    // =========================================================================
+    function updateLandingGateBadge() {
+      const badge = document.getElementById("landingGateBadge");
+      if (!badge) return;
+      if (raceState.landingGateRemainingSec > 0) {
+        badge.classList.remove("hidden");
+        badge.textContent = `LANDING GATE: ${raceState.landingGateRemainingSec}s`;
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function renderAllAutomationUI() {
+      const autoBadge = document.getElementById("autoStatusBadge");
+      const pauseBtn = document.getElementById("btnPauseAutomation");
+      if (autoBadge) {
+        if (raceState.isAutoPaused) {
+          autoBadge.className = "rounded-full border border-amber-500/50 bg-amber-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300";
+          autoBadge.textContent = "AUTO ENGINE: PAUSED (HUMAN OVERRIDE)";
+        } else {
+          autoBadge.className = "rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300";
+          autoBadge.textContent = "AUTO ENGINE: ARMED";
+        }
+      }
+      if (pauseBtn) {
+        pauseBtn.textContent = raceState.isAutoPaused ? "▶ Resume Automation" : "⏸ Pause Automation";
+      }
+
+      const startBtn = document.getElementById("btnStartModeToggle");
+      const startHint = document.getElementById("startModeHint");
+      if (startBtn) {
+        startBtn.textContent = raceState.startMode === "STANDING" ? "Start: STANDING GRID" : "Start: ROLLING LOITER";
+      }
+      if (startHint) {
+        startHint.textContent = raceState.startMode === "STANDING"
+          ? "Standing Start: Verifying runway slots 1–8 and 0 kt ground speed"
+          : "Rolling Start: Verifying departure loiter zone orbit & launch order";
+      }
+
+      const stepper = document.getElementById("stageStepperRow");
+      if (stepper) {
+        stepper.innerHTML = AUTOMATION_STAGES.map((st, idx) => {
+          const active = idx === raceState.stageIndex;
+          const done = idx < raceState.stageIndex;
+          const cls = active
+            ? "border-sky-400 bg-sky-500/20 text-white"
+            : done
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              : "border-gp-border bg-gp-bg text-slate-400";
+          return `<div class="rounded-lg border px-2.5 py-2 font-mono text-[11px] font-bold ${cls}">${escapeHtml(st.label)}</div>`;
+        }).join("");
+      }
+
+      const tabsRow = document.getElementById("heatTabsRow");
+      if (tabsRow) {
+        const codes = ["HEAT_1", "HEAT_2", "BRONZE", "SILVER", "GOLD"];
+        tabsRow.innerHTML = codes.map((code) => {
+          const count = (raceState.groups[code] || []).length;
+          const isCurrent = code === raceState.activeGroupCode;
+          const isStaged = code === raceState.stagedNextGroupCode;
+          const cls = isCurrent
+            ? "border-sky-400 bg-sky-500/20 text-sky-200"
+            : isStaged
+              ? "border-amber-400 bg-amber-500/20 text-amber-200"
+              : "border-gp-border bg-gp-bg text-slate-400 hover:text-white";
+          return `<button data-group="${code}" type="button" class="group-tab-btn rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold ${cls}">${escapeHtml(getGroupLabel(code))} (${count})${isStaged ? " • STAGED" : ""}</button>`;
+        }).join("");
+      }
+
+      const heading = document.getElementById("activeHeatHeading");
+      if (heading) heading.textContent = `${getGroupLabel(raceState.activeGroupCode)} Grid ("Race ##")`;
+
+      const listEl = document.getElementById("airbossRosterList");
+      const roster = raceState.groups[raceState.activeGroupCode] || [];
+      if (listEl) {
+        if (roster.length === 0) {
+          listEl.innerHTML = `<div class="rounded-xl border border-gp-border bg-gp-bg p-4 text-center text-xs text-slate-400">No entries in ${escapeHtml(getGroupLabel(raceState.activeGroupCode))} yet. Click <span class="font-mono text-sky-300">⚡ Seed Heats</span> or <span class="font-mono text-emerald-300">▶ Run Simulated Event Flow</span>, or wait for pilot check-ins.</div>`;
+        } else {
+          listEl.innerHTML = roster.map((p, idx) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${p.checkedIn ? "border-emerald-500/40 bg-emerald-950/20" : "border-gp-border bg-gp-bg"} px-3.5 py-2.5 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="rounded bg-gp-card px-2 py-0.5 font-mono text-[11px] font-bold text-slate-300">Slot ${idx + 1}</span>
+                <span class="font-mono text-sm font-bold text-sky-300">Race #${String(p.raceNumber).padStart(2, "0")}</span>
+                <span class="font-semibold text-white">${escapeHtml(p.callsign)}</span>
+                ${p.promotedFrom ? `<span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-200">FROM ${escapeHtml(p.promotedFrom)}</span>` : ""}
+              </div>
+              <div class="flex items-center gap-2">
+                <button data-target-num="${p.raceNumber}" type="button" class="select-race-num-btn rounded border border-gp-border bg-gp-card px-2 py-1 font-mono text-[11px] text-slate-300 hover:border-sky-400">Radio #${String(p.raceNumber).padStart(2, "0")}</button>
+                <button data-checkin-idx="${idx}" type="button" class="toggle-checkin-btn rounded border px-2.5 py-1 font-mono text-[11px] font-bold ${p.checkedIn ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200" : "border-amber-400/40 bg-amber-500/15 text-amber-200"}">
+                  ${p.checkedIn ? "✓ IN SLOT" : "PENDING"}
+                </button>
+              </div>
+            </div>`).join("");
+        }
+      }
+
+      const ladderEl = document.getElementById("ladderSummaryGrid");
+      if (ladderEl) {
+        const tiers = [
+          { code: "BRONZE", title: "Bronze Final", badge: "Winner → Silver #8", accent: "border-amber-700/50" },
+          { code: "SILVER", title: "Silver Final", badge: "Top 7 + Bronze #1 → Gold #8", accent: "border-slate-400/50" },
+          { code: "GOLD", title: "Gold Final", badge: "Top 7 + Silver #1", accent: "border-amber-400/60" }
+        ];
+        ladderEl.innerHTML = tiers.map((t) => {
+          const members = raceState.groups[t.code] || [];
+          const rows = members.length
+            ? members.map((m, idx) => `<div class="flex justify-between py-0.5 font-mono text-[11px]"><span class="text-slate-300">${idx + 1}. Race #${String(m.raceNumber).padStart(2, "0")}</span><span class="text-slate-400">${escapeHtml(m.callsign)}</span></div>`).join("")
+            : `<div class="py-2 text-[11px] text-slate-500">Awaiting heat results...</div>`;
+          return `
+            <div class="rounded-xl border ${t.accent} bg-gp-bg p-3">
+              <div class="font-display text-xs font-extrabold uppercase text-white">${t.title}</div>
+              <div class="mt-0.5 font-mono text-[10px] text-sky-300">${t.badge}</div>
+              <div class="mt-2 border-t border-gp-border/70 pt-1.5">${rows}</div>
+            </div>`;
+        }).join("");
+      }
+
+      updateLandingGateBadge();
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      populateVoices();
+      if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = populateVoices;
+
+      document.getElementById("toggleKneeboardBtn").addEventListener("click", (e) => {
+        const active = document.body.classList.toggle("kneeboard-compact");
+        e.target.textContent = `Kneeboard View: ${active ? "ON" : "OFF"}`;
+      });
+
+      document.getElementById("enablePreviewBtn").addEventListener("click", () => {
+        previewUnlocked = true;
+        updateGateBanner();
+        showToast("Preview Mode unlocked. All Airboss automation & human backup controls active.", "sky");
+      });
+
+      document.getElementById("controlledEventSelect").addEventListener("change", (e) => selectControlledEvent(e.target.value));
+      document.getElementById("btnSyncNow").addEventListener("click", async () => {
+        await syncLiveEntriesAndTelemetry();
+        showToast("Synced event entries & live telemetry.", "sky");
+      });
+
+      document.getElementById("btnPauseAutomation").addEventListener("click", togglePauseAutomation);
+      document.getElementById("btnForceNextStage").addEventListener("click", forceNextStage);
+      document.getElementById("btnStartModeToggle").addEventListener("click", () => {
+        raceState.startMode = raceState.startMode === "STANDING" ? "ROLLING" : "STANDING";
+        speakRadio(`Start procedure switched to ${raceState.startMode} start.`, "START MODE");
+        renderAllAutomationUI();
+      });
+
+      document.getElementById("btnRunSimFlow").addEventListener("click", toggleFullFlowSimulation);
+      document.getElementById("btnResetSession").addEventListener("click", () => resetAutomationSession(false));
+
+      document.getElementById("btnCallToSlots").addEventListener("click", callActiveGroupToSlots);
+      document.getElementById("btnGreenFlag").addEventListener("click", callGreenFlag);
+      document.getElementById("btnWhiteFlag").addEventListener("click", callWhiteFlagAndStageNext);
+      document.getElementById("btnCheckeredFlag").addEventListener("click", callCheckeredAndPattern);
+      document.getElementById("btnLandingRelease").addEventListener("click", () => releaseStagedGroupToSlots(false));
+      document.getElementById("btnWaveOff").addEventListener("click", () => {
+        clearInterval(landingTimerId);
+        landingTimerId = null;
+        raceState.landingGateRemainingSec = 0;
+        updateLandingGateBadge();
+        speakRadio("Wave off, wave off! Hold field and maintain safe pattern altitude.", "WAVE-OFF");
+      });
+
+      document.getElementById("btnAutoSeedHeats").addEventListener("click", autoSeedHeatsFromEntries);
+      document.getElementById("btnAdvanceLadder").addEventListener("click", advanceSevenPlusOneLadder);
+
+      document.getElementById("btnVerifyAllCheckins").addEventListener("click", () => {
+        const roster = raceState.groups[raceState.activeGroupCode] || [];
+        roster.forEach((p) => { p.checkedIn = true; });
+        speakRadio(`${getGroupLabel(raceState.activeGroupCode)} check-in verified. All aircraft in position.`, "CHECK-IN");
+        renderAllAutomationUI();
+      });
+
+      document.getElementById("btnSwapTopTwo").addEventListener("click", () => {
+        const roster = raceState.groups[raceState.activeGroupCode] || [];
+        if (roster.length < 2) return;
+        [roster[0], roster[1]] = [roster[1], roster[0]];
+        speakRadio(`Human backup grid edit: Race ${roster[0].raceNumber} and Race ${roster[1].raceNumber} swapped in ${getGroupLabel(raceState.activeGroupCode)}.`, "GRID EDIT");
+        renderAllAutomationUI();
+      });
+
+      document.querySelectorAll(".radio-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const num = Number(document.getElementById("directRaceNumInput").value || 1);
+          speakRadio(`Race ${num}, ${btn.dataset.radio}.`, `RACE #${String(num).padStart(2, "0")}`);
+        });
+      });
+
+      document.getElementById("btnSendCustomOrder").addEventListener("click", () => {
+        const input = document.getElementById("customRadioOrderInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const num = Number(document.getElementById("directRaceNumInput").value || 1);
+        speakRadio(`Race ${num}, ${text}`, `RACE #${String(num).padStart(2, "0")}`);
+        input.value = "";
+      });
+
+      document.getElementById("btnClearRadioLog").addEventListener("click", () => {
+        document.getElementById("radioLogBox").innerHTML = "";
+      });
+
+      document.addEventListener("click", async (e) => {
+        const tabBtn = e.target.closest(".group-tab-btn");
+        if (tabBtn) {
+          raceState.activeGroupCode = tabBtn.dataset.group;
+          renderAllAutomationUI();
+          return;
+        }
+        const checkinBtn = e.target.closest(".toggle-checkin-btn");
+        if (checkinBtn) {
+          const idx = Number(checkinBtn.dataset.checkinIdx);
+          const roster = raceState.groups[raceState.activeGroupCode] || [];
+          if (roster[idx]) {
+            roster[idx].checkedIn = !roster[idx].checkedIn;
+            if (roster[idx].checkedIn) {
+              speakRadio(`Race ${roster[idx].raceNumber}, confirmed in Slot ${idx + 1}.`, "CHECK-IN");
+            }
+            if (supabaseClient && canPersistToSupabase() && roster[idx].id && !String(roster[idx].id).startsWith("sim_")) {
+              await supabaseClient.from("heat_entries").update({ checked_in: roster[idx].checkedIn }).eq("id", roster[idx].id);
+            }
+            renderAllAutomationUI();
+          }
+          return;
+        }
+        const numBtn = e.target.closest(".select-race-num-btn");
+        if (numBtn) {
+          document.getElementById("directRaceNumInput").value = numBtn.dataset.targetNum;
+          showToast(`Selected Race #${String(numBtn.dataset.targetNum).padStart(2, "0")} for direct radio dispatch.`, "sky");
+        }
+      });
+
+      renderAllAutomationUI();
+      await Promise.all([initAuth(), loadCalloutTemplates(), loadEventsDropdown()]);
+      startAutonomousWatchLoop();
+    });
+  </script>
+</body>
+</html>
